@@ -1,0 +1,296 @@
+<!DOCTYPE html><html lang="ky"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ҮН КОШ — Сыйлыктар</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'mbank-emerald': '#007A53',
+        'mbank-vibrant': '#18B263',
+        'mbank-gold': '#FFB800',
+        'gold-container': '#FFF4D6',
+        'on-gold-container': '#6B4B00',
+        'success-container': '#E6F4EF',
+        'on-success-container': '#005236',
+        'light-primary': '#006B48',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#E6F4EF',
+        'light-on-primary-container': '#005236',
+        'light-secondary': '#7C5800',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FFF4D6',
+        'light-on-secondary-container': '#6B4B00',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F4F5F7',
+        'light-on-background': '#111827',
+        'light-surface': '#F4F5F7',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F8F9FA',
+        'light-surface-container': '#EAECEF',
+        'light-surface-container-high': '#E2E5E9',
+        'light-on-surface': '#111827',
+        'light-on-surface-variant': '#5F6672',
+        'light-outline': '#717680',
+        'light-outline-variant': '#D5D9E0',
+        'dark-primary': '#79D9AB',
+        'dark-on-primary': '#003824',
+        'dark-primary-container': '#005236',
+        'dark-on-primary-container': '#BEFFDB',
+        'dark-secondary': '#FFDB9D',
+        'dark-on-secondary': '#412D00',
+        'dark-secondary-container': '#5E4200',
+        'dark-on-secondary-container': '#FFEED8',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#0F1412',
+        'dark-on-background': '#E6EAE8',
+        'dark-surface': '#0F1412',
+        'dark-surface-container-lowest': '#161C19',
+        'dark-surface-container-low': '#1C2320',
+        'dark-surface-container': '#232B27',
+        'dark-surface-container-high': '#2C3530',
+        'dark-on-surface': '#E6EAE8',
+        'dark-on-surface-variant': '#A8B2AD',
+        'dark-outline': '#88948B',
+        'dark-outline-variant': '#343E39',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '14px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Roboto Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-lg': ['24px', { lineHeight: '28px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-sm': ['13px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '240ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Roboto+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-light-surface flex flex-col justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <main class="flex flex-col gap-gutter-lg px-page-margin pt-gutter-lg pb-24">
+
+      <!-- Page Header -->
+      <header class="flex items-center justify-between">
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">Сыйлыктар</h1>
+        <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-md tabular-nums">
+          <span class="material-symbols-outlined text-[15px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">local_fire_department</span>
+          <span data-design-text-token="label-md">7 күн катары менен</span>
+        </span>
+      </header>
+
+      <!-- Top Summary Banner -->
+      <section aria-label="Упайлар жыйынтыгы" class="w-full rounded-xl bg-gradient-to-br from-light-primary to-mbank-emerald text-light-on-primary p-5 shadow-[0_4px_16px_rgba(0,107,72,0.22)] flex flex-col gap-gutter-md">
+        <div class="flex items-start justify-between gap-2">
+          <div class="flex flex-col gap-0.5">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-primary-container">Топтолгон упай</span>
+            <span data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-light-on-primary tabular-nums">1,420 упай</span>
+          </div>
+          <span class="w-10 h-10 rounded-full bg-mbank-gold text-light-on-secondary-container flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">stars</span>
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2 px-3 py-2 rounded-DEFAULT bg-light-surface-container-lowest text-light-on-secondary-container">
+          <span class="material-symbols-outlined text-[18px] text-light-secondary shrink-0" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">hourglass_top</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface tabular-nums">180 упай текшерилүүдө</span>
+        </div>
+      </section>
+
+      <!-- Section 1: Жетишкендиктер (Achievement Badges) -->
+      <section class="flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Жетишкендиктер</h2>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant tabular-nums">2 / 3 ачылды</span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-gutter-sm items-stretch">
+          <!-- Badge 1: Алтын Үн (Unlocked) -->
+          <div class="bg-light-surface-container-lowest rounded-xl p-3 shadow-[0_2px_10px_rgba(17,24,39,0.04)] flex flex-col items-center text-center gap-2 h-full">
+            <div class="w-11 h-11 rounded-full bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center">
+              <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">graphic_eq</span>
+            </div>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Алтын Үн</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-primary">100+ үн</span>
+          </div>
+
+          <!-- Badge 2: Тактык Чебери (Unlocked) -->
+          <div class="bg-light-surface-container-lowest rounded-xl p-3 shadow-[0_2px_10px_rgba(17,24,39,0.04)] flex flex-col items-center text-center gap-2 h-full">
+            <div class="w-11 h-11 rounded-full bg-light-primary-container text-light-primary flex items-center justify-center">
+              <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">verified</span>
+            </div>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Тактык Чебери</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-primary tabular-nums">98% тактык</span>
+          </div>
+
+          <!-- Badge 3: Марафончу (Locked with progress bar) -->
+          <div class="bg-light-surface-container-lowest rounded-xl p-3 shadow-[0_2px_10px_rgba(17,24,39,0.04)] flex flex-col items-center text-center justify-between gap-2 h-full">
+            <div class="w-11 h-11 rounded-full bg-light-surface-container text-light-on-surface-variant flex items-center justify-center">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">bolt</span>
+            </div>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Марафончу</span>
+            <div class="w-full flex flex-col gap-1">
+              <div class="w-full h-1.5 rounded-full bg-light-surface-container overflow-hidden">
+                <div class="h-full w-1/2 rounded-full bg-light-primary"></div>
+              </div>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tabular-nums">7 / 14 күн</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 2: Сыйлыктар жана Бонустар -->
+      <section class="flex flex-col gap-gutter-md">
+        <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Сыйлыктар жана Бонустар</h2>
+
+        <!-- Reward Card 1 -->
+        <!-- COMPONENT: card-action -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="w-full bg-light-surface-container-lowest rounded-xl p-4 shadow-[0_2px_12px_rgba(17,24,39,0.05)] flex flex-col gap-3">
+          <header class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-11 h-11 rounded-lg bg-light-primary-container text-light-primary flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">payments</span>
+              </div>
+              <div class="flex flex-col min-w-0">
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface text-balance">MBANK +5% кэшбэк</h3>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">MMarket өнөктөштөрүнөн</p>
+              </div>
+            </div>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-primary tabular-nums whitespace-nowrap shrink-0">1 000 упай</span>
+          </header>
+          <footer class="flex items-center justify-end pt-1">
+            <button type="button" class="w-full py-2.5 px-4 rounded-md bg-light-primary text-light-on-primary font-label text-label-md hover:bg-mbank-emerald active:scale-[0.98] transition-transform duration-state-change">
+              <span data-design-text-token="label-md">Алмаштыруу</span>
+            </button>
+          </footer>
+        </article>
+
+        <!-- Reward Card 2 -->
+        <!-- COMPONENT: card-action -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="w-full bg-light-surface-container-lowest rounded-xl p-4 shadow-[0_2px_12px_rgba(17,24,39,0.05)] flex flex-col gap-3">
+          <header class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-11 h-11 rounded-lg bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">emoji_events</span>
+              </div>
+              <div class="flex flex-col min-w-0">
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface text-balance">Айлык байге: AirPods Pro</h3>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">Ай жыйынтыгы: Топ-3</p>
+              </div>
+            </div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-secondary whitespace-nowrap shrink-0">Топ-3</span>
+          </header>
+          <footer class="flex items-center justify-end pt-1">
+            <button type="button" class="w-full py-2.5 px-4 rounded-md bg-light-surface-container text-light-on-surface font-label text-label-md hover:bg-light-surface-container-high active:scale-[0.98] transition-transform duration-state-change">
+              <span data-design-text-token="label-md">Конкурс шарты</span>
+            </button>
+          </footer>
+        </article>
+      </section>
+
+    </main>
+
+    <!-- Fixed 5-Item Bottom Navigation (MBANK Shell — Active: Сыйлыктар) -->
+    <nav aria-label="Негизги навигация" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] bg-light-surface-container-lowest border-t border-light-outline-variant shadow-[0_-2px_10px_rgba(17,24,39,0.04)] z-20 px-2 py-2">
+      <ul class="grid grid-cols-5 items-center">
+        <li>
+          <a href="#home" class="flex flex-col items-center justify-center gap-1 py-1 text-light-on-surface-variant hover:text-light-on-surface">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">home</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm whitespace-nowrap">Башкы бет</span>
+          </a>
+        </li>
+        <li>
+          <a href="#tasks" class="flex flex-col items-center justify-center gap-1 py-1 text-light-on-surface-variant hover:text-light-on-surface">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">mic</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm whitespace-nowrap">Тапшырмалар</span>
+          </a>
+        </li>
+        <li>
+          <a href="#rating" class="flex flex-col items-center justify-center gap-1 py-1 text-light-on-surface-variant hover:text-light-on-surface">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">leaderboard</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm whitespace-nowrap">Рейтинг</span>
+          </a>
+        </li>
+        <li>
+          <a href="#rewards" aria-current="page" class="flex flex-col items-center justify-center gap-1 py-1 text-light-primary">
+            <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">card_giftcard</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm whitespace-nowrap">Сыйлыктар</span>
+          </a>
+        </li>
+        <li>
+          <a href="#profile" class="flex flex-col items-center justify-center gap-1 py-1 text-light-on-surface-variant hover:text-light-on-surface">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">person</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm whitespace-nowrap">Профиль</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+
+  </div>
+
+
+</body></html>
