@@ -2,118 +2,173 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/voice_models.dart';
 
-/// Sample Kyrgyz banking phrases (preserving Ө, Ү, Ң) and initial dataset
-/// matching the exact Stitch design screens.
+/// Sample Kyrgyz banking phrases (preserving Ө, Ү, Ң) aligned with
+/// `un_kosh_backend` integer prompt IDs (`1`..`20`) and fallback datasets.
 abstract final class KyrgyzPhrasesData {
   /// 10 STT Kyrgyz banking voice commands & everyday payment phrases.
   static const List<VoicePhrase> sttPhrases = [
     VoicePhrase(
-      id: 'stt_1',
+      id: '1',
       category: VoiceTaskCategory.stt,
-      text: 'Менин картама 500 сом которуп коюңузчу.',
-      topicTag: 'Котормолор',
+      text: 'Менин балансым канча?',
+      topicTag: 'Банкинг',
+      hint: 'Кыска үн буйругу — эсептеги калдыкты текшерүү',
       points: 10,
     ),
     VoicePhrase(
-      id: 'stt_2',
+      id: '2',
       category: VoiceTaskCategory.stt,
-      text: 'Эсебимдеги калдыкты текшерип берчи.',
-      topicTag: 'Баланс',
+      text: 'Телефон номери боюнча беш жүз сом котор.',
+      topicTag: 'Банкинг',
+      hint: 'Кыска үн буйругу — акча которуу',
       points: 10,
     ),
     VoicePhrase(
-      id: 'stt_3',
+      id: '3',
       category: VoiceTaskCategory.stt,
-      text: 'Уюлдук телефонумдун балансын эки жүз сомго толуктап койчу.',
-      topicTag: 'Байланыш',
+      text: 'Акыркы операциялардын тарыхын көрсөт.',
+      topicTag: 'Банкинг',
+      hint: 'Кыска үн буйругу — төлөмдөр тарыхы',
       points: 10,
     ),
     VoicePhrase(
-      id: 'stt_4',
+      id: '4',
       category: VoiceTaskCategory.stt,
-      text: 'Бүгүн эртең менен MBANK аркылуу коммуналдык төлөмдөрдү өтө тез төлөдүм.',
-      topicTag: 'Төлөмдөр',
+      text: 'Картамды убактылуу бөгөттөп койчу.',
+      topicTag: 'Банкинг',
+      hint: 'Кыска үн буйругу — коопсуздук',
       points: 10,
     ),
     VoicePhrase(
-      id: 'stt_5',
+      id: '5',
       category: VoiceTaskCategory.stt,
-      text: 'QR-код аркылуу дүкөндөн төлөм жүргүзүү абдан ыңгайлуу экен.',
-      topicTag: 'QR Төлөм',
+      text: 'Электр энергиясына төлөм жүргүзүү.',
+      topicTag: 'Банкинг',
+      hint: 'Кыска үн буйругу — коммуналдык төлөм',
       points: 10,
     ),
     VoicePhrase(
-      id: 'stt_6',
+      id: '6',
       category: VoiceTaskCategory.stt,
-      text: 'Насыянын кезектеги төлөмүн кайсы күнү төгүшүм керек?',
-      topicTag: 'Насыя',
+      text: 'Насыя боюнча кийинки төлөм качан?',
+      topicTag: 'Банкинг',
+      hint: 'Кыска үн буйругу — кредит графиги',
       points: 10,
     ),
     VoicePhrase(
-      id: 'stt_7',
+      id: '7',
       category: VoiceTaskCategory.stt,
-      text: 'Аманат эсебин ачуу үчүн кандай пайыздык чендер каралган?',
-      topicTag: 'Депозит',
+      text: 'Жакынкы банкомат кайсы жерде жайгашкан?',
+      topicTag: 'Банкинг',
+      hint: 'Кыска үн буйругу — банкомат издөө',
       points: 10,
     ),
     VoicePhrase(
-      id: 'stt_8',
+      id: '8',
       category: VoiceTaskCategory.stt,
-      text: 'Бүгүнкү күнгө карата доллар менен евронун курсун көрсөтчү.',
-      topicTag: 'Валюта курсу',
+      text: 'Бүгүнкү доллар менен евронун курсу кандай?',
+      topicTag: 'Банкинг',
+      hint: 'Кыска үн буйругу — валюта курсу',
       points: 10,
     ),
     VoicePhrase(
-      id: 'stt_9',
+      id: '9',
       category: VoiceTaskCategory.stt,
-      text: 'Жаңы виртуалдык картаны MBANK тиркемесинен дароо ачтым.',
-      topicTag: 'Карталар',
+      text: 'Мобилдик балансты эки жүз сомго толукта.',
+      topicTag: 'Күнүмдүк',
+      hint: 'Күнүмдүк буйрук — уюлдук байланыш',
       points: 10,
     ),
     VoicePhrase(
-      id: 'stt_10',
+      id: '10',
       category: VoiceTaskCategory.stt,
-      text: 'Мамлекеттик кызматтар жана салык төлөмдөрүн онлайн аткардым.',
-      topicTag: 'Мамкызматтар',
+      text: 'Бүгүн Бишкекте аба ырайы кандай болот?',
+      topicTag: 'Күнүмдүк',
+      hint: 'Күнүмдүк буйрук — аба ырайы',
       points: 10,
     ),
   ];
 
-  /// 5 TTS expressive Kyrgyz banking & financial literacy paragraphs.
+  /// 10 TTS expressive Kyrgyz banking & AI assistant sentences matching `un_kosh_backend`.
   static const List<VoicePhrase> ttsPhrases = [
     VoicePhrase(
-      id: 'tts_1',
+      id: '11',
       category: VoiceTaskCategory.tts,
-      text: 'MBANK санариптик экосистемасы Кыргызстандын ар бир бурчундагы кардарларга күнү-түнү жеткиликтүү каржылык кызматтарды сунуштайт. Акча которууларды жана төлөмдөрдү үйдөн чыкпай эле бир нече секундада аткарууга болот.',
-      topicTag: 'Санарип банкинг',
+      text: 'Саламатсызбы! Сизди МБАНКтын үн жардамчысы тосуп алат, сизге кандай жардам бере алам?',
+      topicTag: 'Банкинг',
+      hint: 'Жылуу жана так интонация менен окуңуз',
       points: 20,
     ),
     VoicePhrase(
-      id: 'tts_2',
+      id: '12',
       category: VoiceTaskCategory.tts,
-      text: 'Каржылык коопсуздукту сактоо үчүн банк картаңыздын жашыруун кодун жана СМС аркылуу келген бир жолку сырсөздү бөтөн адамдарга эч качан бербеңиз. Шектүү чалуулар болсо, расмий колдоо кызматына кайрылыңыз.',
-      topicTag: 'Коопсуздук',
+      text: 'Которуу ийгиликтүү аткарылды, каражат алуучунун эсебине бир нече секунданын ичинде түшөт.',
+      topicTag: 'Банкинг',
+      hint: 'Ишенимдүү жана салмактуу темпте окуңуз',
       points: 20,
     ),
     VoicePhrase(
-      id: 'tts_3',
+      id: '13',
       category: VoiceTaskCategory.tts,
-      text: 'Кыргыз тилиндеги жасалма интеллект үн жардамчысы кардарлардын суроолоруна так жана түшүнүктүү жооп берүүгө үйрөнүүдө. Сиздин ар бир окуган сүйлөмүңүз эне тилибиздин санариптик келечегин байытууга чоң өбөлгө түзөт.',
-      topicTag: 'Кыргызча үн AI',
+      text: 'Коопсуздук максатында СМС аркылуу келген бир жолку тастыктоо кодун эч кимге айтпаңыз.',
+      topicTag: 'Банкинг',
+      hint: 'Эскертүү иретинде даана окуңуз',
       points: 20,
     ),
     VoicePhrase(
-      id: 'tts_4',
+      id: '14',
       category: VoiceTaskCategory.tts,
-      text: 'Онлайн аманат эсебин ачуу — каражатыңызды коопсуз сактап, ай сайын туруктуу пайыздык киреше табуунун ишенимдүү жолу. Топтолгон үстөк пайыздарды уюлдук тиркемеден каалаган убакта көзөмөлдөп тура аласыз.',
-      topicTag: 'Аманат жана үнөмдөө',
+      text: 'Сиздин эсебиңизде жетиштүү каражат жок, сураныч, балансты толуктап кайра аракет кылыңыз.',
+      topicTag: 'Банкинг',
+      hint: 'Сылык маалыматтык интонация',
       points: 20,
     ),
     VoicePhrase(
-      id: 'tts_5',
+      id: '15',
       category: VoiceTaskCategory.tts,
-      text: 'Ысык-Көлдүн жээгинде таңкы аба абдан таза жана салкын болот. Эс алуу учурунда дагы QR-төлөм аркылуу бардык кызматтар үчүн накталай эмес эсептешүү жүргүзүп, MBANK кэшбэк бонустарын топтосоңуз болот.',
-      topicTag: 'Саякат жана кэшбэк',
+      text: 'Урматтуу кардар, насыя боюнча айлык төлөмдү ушул жуманын жума күнүнө чейин төгүүнү унутпаңыз.',
+      topicTag: 'Банкинг',
+      hint: 'Расмий жана сылык эскертүү',
+      points: 20,
+    ),
+    VoicePhrase(
+      id: '16',
+      category: VoiceTaskCategory.tts,
+      text: 'Коммуналдык кызматтар жана интернет үчүн төлөмдөрдү МБАНК тиркемесинен комиссиясыз төлөй аласыз.',
+      topicTag: 'Банкинг',
+      hint: 'Табигый баяндоо интонациясы',
+      points: 20,
+    ),
+    VoicePhrase(
+      id: '17',
+      category: VoiceTaskCategory.tts,
+      text: 'Сиздин жаңы банктык картаңыз даяр болду, аны өзүңүз тандаган филиалдан паспортуңуз менен алып кетсеңиз болот.',
+      topicTag: 'Банкинг',
+      hint: 'Үтүрлөрдөн кыска тыным жасап окуңуз',
+      points: 20,
+    ),
+    VoicePhrase(
+      id: '18',
+      category: VoiceTaskCategory.tts,
+      text: 'Эгер бул операцияны сиз аткарбаган болсоңуз, дароо биздин күнү-түнү иштеген байланыш борборубузга чалыңыз.',
+      topicTag: 'Банкинг',
+      hint: 'Маанилүү коопсуздук билдирүүсү',
+      points: 20,
+    ),
+    VoicePhrase(
+      id: '19',
+      category: VoiceTaskCategory.tts,
+      text: 'Кыргыз тилиндеги үн технологияларын өнүктүрүүгө кошкон баалуу салымыңыз үчүн чоң рахмат!',
+      topicTag: 'Күнүмдүк',
+      hint: 'Ыраазычылык сезими менен жагымдуу окуңуз',
+      points: 20,
+    ),
+    VoicePhrase(
+      id: '20',
+      category: VoiceTaskCategory.tts,
+      text: 'Күнүңүз ийгиликтүү өтсүн! Кошумча суроолоруңуз болсо, каалаган убакта кайрылсаңыз болот.',
+      topicTag: 'Күнүмдүк',
+      hint: 'Жылуу коштошуу интонациясы',
       points: 20,
     ),
   ];
@@ -125,11 +180,11 @@ abstract final class KyrgyzPhrasesData {
     };
   }
 
-  /// Weekly leaderboard matching _2/code.html and _5/code.html.
+  /// Offline demo weekly leaderboard fallback.
   static const List<LeaderboardEntry> weeklyLeaderboard = [
     LeaderboardEntry(
       rank: 1,
-      name: 'Азамат Токтосунов',
+      userName: 'Азамат Токтосунов',
       shortName: 'Азамат Т.',
       initials: 'АТ',
       recordingsCount: 348,
@@ -138,7 +193,7 @@ abstract final class KyrgyzPhrasesData {
     ),
     LeaderboardEntry(
       rank: 2,
-      name: 'Айгерим Кадырова',
+      userName: 'Айгерим Кадырова',
       shortName: 'Айгерим К.',
       initials: 'АК',
       recordingsCount: 312,
@@ -147,7 +202,7 @@ abstract final class KyrgyzPhrasesData {
     ),
     LeaderboardEntry(
       rank: 3,
-      name: 'Бекзат Муратов',
+      userName: 'Бекзат Муратов',
       shortName: 'Бекзат М.',
       initials: 'БМ',
       recordingsCount: 289,
@@ -156,7 +211,7 @@ abstract final class KyrgyzPhrasesData {
     ),
     LeaderboardEntry(
       rank: 4,
-      name: 'Алина Мамытова',
+      userName: 'Алина Мамытова',
       shortName: 'Алина М.',
       initials: 'АМ',
       recordingsCount: 168,
@@ -165,7 +220,7 @@ abstract final class KyrgyzPhrasesData {
     ),
     LeaderboardEntry(
       rank: 6,
-      name: 'Гүлзат Садыкова',
+      userName: 'Гүлзат Садыкова',
       shortName: 'Гүлзат С.',
       initials: 'ГС',
       recordingsCount: 129,
@@ -174,7 +229,7 @@ abstract final class KyrgyzPhrasesData {
     ),
     LeaderboardEntry(
       rank: 7,
-      name: 'Тимур Бакиров',
+      userName: 'Тимур Бакиров',
       shortName: 'Тимур Б.',
       initials: 'ТБ',
       recordingsCount: 115,
@@ -183,7 +238,7 @@ abstract final class KyrgyzPhrasesData {
     ),
     LeaderboardEntry(
       rank: 8,
-      name: 'Жыпара Касымова',
+      userName: 'Жыпара Касымова',
       shortName: 'Жыпара К.',
       initials: 'ЖК',
       recordingsCount: 98,
@@ -192,7 +247,7 @@ abstract final class KyrgyzPhrasesData {
     ),
     LeaderboardEntry(
       rank: 9,
-      name: 'Эрлан Нуров',
+      userName: 'Эрлан Нуров',
       shortName: 'Эрлан Н.',
       initials: 'ЭН',
       recordingsCount: 84,
@@ -201,7 +256,7 @@ abstract final class KyrgyzPhrasesData {
     ),
     LeaderboardEntry(
       rank: 10,
-      name: 'Мээрим Рахимова',
+      userName: 'Мээрим Рахимова',
       shortName: 'Мээрим Р.',
       initials: 'МР',
       recordingsCount: 76,
@@ -210,11 +265,10 @@ abstract final class KyrgyzPhrasesData {
     ),
   ];
 
-  /// Monthly leaderboard dataset for the "Айлык" tab on _5/code.html.
   static const List<LeaderboardEntry> monthlyLeaderboard = [
     LeaderboardEntry(
       rank: 1,
-      name: 'Азамат Токтосунов',
+      userName: 'Азамат Токтосунов',
       shortName: 'Азамат Т.',
       initials: 'АТ',
       recordingsCount: 1240,
@@ -223,7 +277,7 @@ abstract final class KyrgyzPhrasesData {
     ),
     LeaderboardEntry(
       rank: 2,
-      name: 'Бекзат Муратов',
+      userName: 'Бекзат Муратов',
       shortName: 'Бекзат М.',
       initials: 'БМ',
       recordingsCount: 1120,
@@ -232,7 +286,7 @@ abstract final class KyrgyzPhrasesData {
     ),
     LeaderboardEntry(
       rank: 3,
-      name: 'Айгерим Кадырова',
+      userName: 'Айгерим Кадырова',
       shortName: 'Айгерим К.',
       initials: 'АК',
       recordingsCount: 1085,
@@ -241,47 +295,19 @@ abstract final class KyrgyzPhrasesData {
     ),
     LeaderboardEntry(
       rank: 4,
-      name: 'Нурбек Өмүралиев',
+      userName: 'Нурбек Өмүралиев',
       shortName: 'Нурбек Ө.',
       initials: 'НӨ',
       recordingsCount: 740,
       points: 7400,
       avatarTone: AvatarTone.emerald,
     ),
-    LeaderboardEntry(
-      rank: 6,
-      name: 'Алина Мамытова',
-      shortName: 'Алина М.',
-      initials: 'АМ',
-      recordingsCount: 615,
-      points: 6150,
-      avatarTone: AvatarTone.emerald,
-    ),
-    LeaderboardEntry(
-      rank: 7,
-      name: 'Гүлзат Садыкова',
-      shortName: 'Гүлзат С.',
-      initials: 'ГС',
-      recordingsCount: 540,
-      points: 5400,
-      avatarTone: AvatarTone.gold,
-    ),
-    LeaderboardEntry(
-      rank: 8,
-      name: 'Тимур Бакиров',
-      shortName: 'Тимур Б.',
-      initials: 'ТБ',
-      recordingsCount: 490,
-      points: 4900,
-      avatarTone: AvatarTone.neutral,
-    ),
   ];
 
-  /// Department leaderboard dataset for the "Бөлүмдөр" tab on _5/code.html.
   static const List<LeaderboardEntry> departmentLeaderboard = [
     LeaderboardEntry(
       rank: 1,
-      name: 'Маалыматтарды анализдөө бөлүмү',
+      userName: 'Маалыматтарды анализдөө бөлүмү',
       shortName: 'Data & AI',
       initials: 'AI',
       recordingsCount: 2480,
@@ -290,7 +316,7 @@ abstract final class KyrgyzPhrasesData {
     ),
     LeaderboardEntry(
       rank: 2,
-      name: 'Санарип продуктылар бөлүмү',
+      userName: 'Санарип продуктылар бөлүмү',
       shortName: 'Digital',
       initials: 'DP',
       recordingsCount: 2150,
@@ -299,113 +325,52 @@ abstract final class KyrgyzPhrasesData {
     ),
     LeaderboardEntry(
       rank: 3,
-      name: 'Кардарларды колдоо борбору',
+      userName: 'Кардарларды колдоо борбору',
       shortName: 'Колдоо',
       initials: 'КК',
       recordingsCount: 1940,
       points: 19400,
       avatarTone: AvatarTone.gold,
     ),
-    LeaderboardEntry(
-      rank: 4,
-      name: 'Мобилдик иштеп чыгуу бөлүмү',
-      shortName: 'Mobile',
-      initials: 'МБ',
-      recordingsCount: 1560,
-      points: 15600,
-      avatarTone: AvatarTone.emerald,
-    ),
-    LeaderboardEntry(
-      rank: 5,
-      name: 'Киберкоопсуздук кызматы',
-      shortName: 'SecOps',
-      initials: 'КК',
-      recordingsCount: 1210,
-      points: 12100,
-      avatarTone: AvatarTone.neutral,
-    ),
-    LeaderboardEntry(
-      rank: 6,
-      name: 'Аймактык филиалдар тармагы',
-      shortName: 'Филиалдар',
-      initials: 'АФ',
-      recordingsCount: 980,
-      points: 9800,
-      avatarTone: AvatarTone.gold,
-    ),
   ];
 
-  /// Initial recordings matching _7/code.html ("Менин жаздырууларым").
+  /// Offline demo submissions fallback.
   static const List<RecordedSubmission> initialSubmissions = [
     RecordedSubmission(
-      id: 'rec_1',
-      phraseId: 'stt_1',
+      id: '1',
+      promptId: '2',
       category: VoiceTaskCategory.stt,
-      text: 'Менин картама 500 сом которуп коюңузчу.',
+      promptText: 'Телефон номери боюнча беш жүз сом котор.',
       dateLabel: '06.12.2026',
-      durationSeconds: 5,
+      durationSec: 5,
       status: RecordingVerificationStatus.needsRerecord,
       points: 10,
       waveformHeights: [8, 16, 12, 20, 8, 16, 12, 20, 8, 12],
     ),
     RecordedSubmission(
-      id: 'rec_2',
-      phraseId: 'tts_5',
+      id: '2',
+      promptId: '11',
       category: VoiceTaskCategory.tts,
-      text: 'Ысык-Көлдүн жээгинде таңкы аба абдан таза жана салкын болот.',
+      promptText: 'Саламатсызбы! Сизди МБАНКтын үн жардамчысы тосуп алат, сизге кандай жардам бере алам?',
       dateLabel: '06.12.2026',
-      durationSeconds: 7,
+      durationSec: 7,
       status: RecordingVerificationStatus.pendingReview,
       points: 20,
       waveformHeights: [12, 20, 16, 8, 16, 20, 12, 16, 8, 12],
     ),
     RecordedSubmission(
-      id: 'rec_3',
-      phraseId: 'stt_2',
+      id: '3',
+      promptId: '1',
       category: VoiceTaskCategory.stt,
-      text: 'Эсебимдеги калдыкты текшерип берчи.',
+      promptText: 'Менин балансым канча?',
       dateLabel: '05.12.2026',
-      durationSeconds: 4,
+      durationSec: 4,
       status: RecordingVerificationStatus.approved,
       points: 10,
       waveformHeights: [16, 20, 12, 16, 8, 20, 12, 16, 8, 12],
     ),
-    RecordedSubmission(
-      id: 'rec_4',
-      phraseId: 'stt_5',
-      category: VoiceTaskCategory.stt,
-      text: 'QR-код аркылуу дүкөндөн төлөм жүргүзүү абдан ыңгайлуу экен.',
-      dateLabel: '05.12.2026',
-      durationSeconds: 5,
-      status: RecordingVerificationStatus.approved,
-      points: 10,
-      waveformHeights: [10, 18, 14, 20, 12, 16, 10, 14, 12, 8],
-    ),
-    RecordedSubmission(
-      id: 'rec_5',
-      phraseId: 'tts_1',
-      category: VoiceTaskCategory.tts,
-      text: 'MBANK санариптик экосистемасы Кыргызстандын ар бир бурчундагы кардарларга күнү-түнү жеткиликтүү каржылык кызматтарды сунуштайт.',
-      dateLabel: '04.12.2026',
-      durationSeconds: 9,
-      status: RecordingVerificationStatus.pendingReview,
-      points: 20,
-      waveformHeights: [14, 20, 16, 12, 18, 20, 14, 12, 16, 10],
-    ),
-    RecordedSubmission(
-      id: 'rec_6',
-      phraseId: 'stt_6',
-      category: VoiceTaskCategory.stt,
-      text: 'Насыянын кезектеги төлөмүн кайсы күнү төгүшүм керек?',
-      dateLabel: '04.12.2026',
-      durationSeconds: 4,
-      status: RecordingVerificationStatus.needsRerecord,
-      points: 10,
-      waveformHeights: [8, 12, 10, 18, 14, 12, 8, 14, 10, 8],
-    ),
   ];
 
-  /// Achievements matching _6/code.html ("Жетишкендиктер").
   static const List<AchievementBadgeModel> achievements = [
     AchievementBadgeModel(
       title: 'Алтын Үн',
@@ -431,7 +396,6 @@ abstract final class KyrgyzPhrasesData {
     ),
   ];
 
-  /// Rewards & bonuses matching _6/code.html ("Сыйлыктар жана Бонустар").
   static const List<RewardItemModel> rewards = [
     RewardItemModel(
       id: 'reward_cashback',
@@ -455,7 +419,6 @@ abstract final class KyrgyzPhrasesData {
   ];
 }
 
-/// Number formatting helpers matching Stitch designs ("1 240" or "1,420").
 String formatSpaceThousands(int value) {
   final str = value.toString();
   final buffer = StringBuffer();

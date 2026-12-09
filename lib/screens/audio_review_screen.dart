@@ -212,7 +212,11 @@ class _AudioReviewScreenState extends State<AudioReviewScreen> {
         phrase: widget.phrase,
         durationSec: widget.durationSeconds,
         compactWaveformHeights: widget.compactWaveformBars,
-        region: widget.speakerMetadata['region'] ?? 'Борбордук',
+        userName: widget.speakerMetadata['user_name'] ?? 'Нургуль Чоюбекова',
+        department:
+            widget.speakerMetadata['department'] ??
+            'Маалыматтарды анализдөө бөлүмү',
+        region: widget.speakerMetadata['region'] ?? 'Бишкек',
         gender: widget.speakerMetadata['gender'] ?? 'female',
         ageGroup: widget.speakerMetadata['ageGroup'] ?? '25-34',
         deviceInfo: widget.speakerMetadata['deviceInfo'],

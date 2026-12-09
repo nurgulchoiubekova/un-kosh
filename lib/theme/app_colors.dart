@@ -1,25 +1,30 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Exact MBANK & ҮН КОШ color palette extracted from stitch_design Tailwind tokens.
+/// Official MBANK Kyrgyzstan (`mbank.kg`) corporate brand palette & ҮН КОШ semantic tokens.
+/// Primary Brand Green: `#009C4D` (CMYK 100/0/100/0)
+/// Brand Turquoise Gradient Accent: `#007E8B` (CMYK 100/0/35/35)
+/// Brand Gold / Yellow: `#FABF00` / `#FFF100`
 abstract final class AppColors {
-  // MBANK Brand Accents
-  static const Color mbankEmerald = Color(0xFF007A53);
-  static const Color mbankVibrant = Color(0xFF18B263);
-  static const Color mbankGold = Color(0xFFFFB800);
-  static const Color goldContainer = Color(0xFFFFF4D6);
+  // MBANK Official Brand Accents (mbank.kg Brand Guidelines)
+  static const Color mbankEmerald = Color(0xFF008542);
+  static const Color mbankVibrant = Color(0xFF00B956);
+  static const Color mbankTeal = Color(0xFF007E8B);
+  static const Color mbankGold = Color(0xFFFABF00);
+  static const Color mbankYellow = Color(0xFFFFF100);
+  static const Color goldContainer = Color(0xFFFFF6D6);
   static const Color onGoldContainer = Color(0xFF6B4B00);
-  static const Color successContainer = Color(0xFFE6F4EF);
-  static const Color onSuccessContainer = Color(0xFF005236);
+  static const Color successContainer = Color(0xFFE5F6ED);
+  static const Color onSuccessContainer = Color(0xFF006E36);
 
-  // Light Theme Semantic Tokens
-  static const Color primary = Color(0xFF006B48);
+  // Light Theme Semantic Tokens (Official MBANK Corporate Green #009C4D)
+  static const Color primary = Color(0xFF009C4D);
   static const Color onPrimary = Color(0xFFFFFFFF);
-  static const Color primaryContainer = Color(0xFFE6F4EF);
-  static const Color onPrimaryContainer = Color(0xFF005236);
+  static const Color primaryContainer = Color(0xFFE5F6ED);
+  static const Color onPrimaryContainer = Color(0xFF006E36);
 
   static const Color secondary = Color(0xFF7C5800);
   static const Color onSecondary = Color(0xFFFFFFFF);
-  static const Color secondaryContainer = Color(0xFFFFF4D6);
+  static const Color secondaryContainer = Color(0xFFFFF6D6);
   static const Color onSecondaryContainer = Color(0xFF6B4B00);
 
   static const Color error = Color(0xFFBA1A1A);
@@ -40,15 +45,15 @@ abstract final class AppColors {
   static const Color outline = Color(0xFF717680);
   static const Color outlineVariant = Color(0xFFD5D9E0);
 
-  // Dark Theme Semantic Tokens (from stitch_design config)
-  static const Color darkPrimary = Color(0xFF79D9AB);
-  static const Color darkOnPrimary = Color(0xFF003824);
-  static const Color darkPrimaryContainer = Color(0xFF005236);
-  static const Color darkOnPrimaryContainer = Color(0xFFBEFFDB);
+  // Dark Theme Semantic Tokens
+  static const Color darkPrimary = Color(0xFF3DDB84);
+  static const Color darkOnPrimary = Color(0xFF003919);
+  static const Color darkPrimaryContainer = Color(0xFF006E36);
+  static const Color darkOnPrimaryContainer = Color(0xFFB8F5D2);
   static const Color darkSurface = Color(0xFF0F1412);
   static const Color darkSurfaceContainerLowest = Color(0xFF161C19);
 
-  // Reusable Brand Gradients
+  // Reusable MBANK Brand Gradients
   static const LinearGradient emblemGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
@@ -61,10 +66,11 @@ abstract final class AppColors {
     colors: [primary, mbankVibrant],
   );
 
+  /// Official MBANK signature green (#009C4D) to turquoise (#007E8B) card/banner gradient.
   static const LinearGradient bannerGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [primary, mbankEmerald],
+    colors: [primary, mbankTeal],
   );
 }
 

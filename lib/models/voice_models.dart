@@ -2,17 +2,64 @@ import 'package:material_ui/material_ui.dart';
 
 /// Domain exception carrying a natural Kyrgyz user-facing message.
 class ApiException implements Exception {
-  const ApiException(this.messageKy, {this.statusCode, this.cause});
+  const ApiException(
+    this.messageKy, {
+    this.statusCode,
+    this.isConnectionError = false,
+    this.cause,
+  });
 
   final String messageKy;
   final int? statusCode;
+  final bool isConnectionError;
   final Object? cause;
 
   @override
   String toString() => messageKy;
 }
 
-/// Authenticated MBANK employee profile returned by `loginEmployee`.
+/// Saved contributor onboarding profile & consent state.
+class ContributorProfileConfig {
+  const ContributorProfileConfig({
+    required this.fullName,
+    required this.department,
+    required this.dialectLabel,
+    required this.regionCode,
+    this.consentAccepted = true,
+  });
+
+  final String fullName;
+  final String department;
+  final String dialectLabel;
+  final String regionCode;
+  final bool consentAccepted;
+
+  String get displayName => fullName.trim();
+
+  factory ContributorProfileConfig.fromJson(Map<String, dynamic> json) {
+    final fullName = (json['full_name'] ?? '').toString().trim();
+    final dialect = (json['dialect_label'] ?? 'Борбордук (Бишкек, Чүй)')
+        .toString();
+    return ContributorProfileConfig(
+      fullName: fullName,
+      department: (json['department'] ?? 'Маалыматтарды анализдөө бөлүмү')
+          .toString(),
+      dialectLabel: dialect,
+      regionCode: (json['region_code'] ?? dialect.split(' ').first).toString(),
+      consentAccepted: json['consent_accepted'] == true,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'full_name': fullName.trim(),
+    'department': department,
+    'dialect_label': dialectLabel,
+    'region_code': regionCode,
+    'consent_accepted': consentAccepted,
+  };
+}
+
+/// Authenticated MBANK employee profile.
 class EmployeeProfile {
   const EmployeeProfile({
     required this.id,
@@ -37,28 +84,32 @@ class EmployeeProfile {
   final int pendingPoints;
 
   factory EmployeeProfile.fromJson(Map<String, dynamic> json) {
+    final userName =
+        (json['user_name'] ??
+                json['full_name'] ??
+                json['fullName'] ??
+                'Нургуль Чоюбекова')
+            .toString();
     return EmployeeProfile(
-      id: (json['id'] ?? 'emp_001').toString(),
-      fullName: (json['full_name'] ?? json['fullName'] ?? 'Нургуль Чоюбекова')
+      id: (json['id'] ?? '1').toString(),
+      fullName: userName,
+      displayName: (json['display_name'] ?? userName).toString(),
+      department: (json['department'] ?? 'Маалыматтарды анализдөө бөлүмү')
           .toString(),
-      displayName:
-          (json['display_name'] ?? json['displayName'] ?? 'Нургул Асанова')
-              .toString(),
-      department:
-          (json['department'] ??
-                  'MBANK Кызматкери • Маалыматтарды анализдөө бөлүмү')
-              .toString(),
-      region: (json['region'] ?? 'Борбордук').toString(),
+      region: (json['region'] ?? 'Бишкек').toString(),
       gender: (json['gender'] ?? 'female').toString(),
       ageGroup: (json['age_group'] ?? json['ageGroup'] ?? '25-34').toString(),
-      approvedPoints: (json['approved_points'] as num?)?.toInt() ?? 1420,
-      pendingPoints: (json['pending_points'] as num?)?.toInt() ?? 45,
+      approvedPoints:
+          (json['points'] as num?)?.toInt() ??
+          (json['approved_points'] as num?)?.toInt() ??
+          0,
+      pendingPoints: (json['pending_points'] as num?)?.toInt() ?? 0,
     );
   }
 
   Map<String, dynamic> toJson() => {
     'id': id,
-    'full_name': fullName,
+    'user_name': fullName,
     'display_name': displayName,
     'department': department,
     'region': region,
@@ -78,9 +129,7 @@ class EmployeeAuthSession {
 
   factory EmployeeAuthSession.fromJson(Map<String, dynamic> json) {
     final rawUser = json['user'];
-    final userMap = rawUser is Map<String, dynamic>
-        ? rawUser
-        : <String, dynamic>{};
+    final userMap = rawUser is Map<String, dynamic> ? rawUser : json;
     return EmployeeAuthSession(
       jwtToken: (json['access_token'] ?? json['token'] ?? '').toString(),
       profile: EmployeeProfile.fromJson(userMap),
@@ -94,19 +143,23 @@ class EmployeeAuthSession {
   };
 }
 
-/// Voice AI dataset task categories: Speech-to-Text (STT) and Text-to-Speech (TTS).
+/// Voice AI dataset task categories: Speech-to-Text (`STT`) and Text-to-Speech (`TTS`).
 enum VoiceTaskCategory {
   stt,
   tts;
 
   static VoiceTaskCategory fromApiValue(String raw) {
-    return switch (raw.trim().toLowerCase()) {
-      'tts' => VoiceTaskCategory.tts,
+    return switch (raw.trim().toUpperCase()) {
+      'TTS' => VoiceTaskCategory.tts,
       _ => VoiceTaskCategory.stt,
     };
   }
 
-  String get apiValue => name;
+  /// Uppercase category code expected by `un_kosh_backend` (`"STT"` or `"TTS"`).
+  String get apiValue => switch (this) {
+    VoiceTaskCategory.stt => 'STT',
+    VoiceTaskCategory.tts => 'TTS',
+  };
 
   String get title => switch (this) {
     VoiceTaskCategory.stt => 'Кыска фразалар (STT)',
@@ -123,10 +176,7 @@ enum VoiceTaskCategory {
     VoiceTaskCategory.tts => 'Текст окуу (TTS)',
   };
 
-  String get shortCode => switch (this) {
-    VoiceTaskCategory.stt => 'STT',
-    VoiceTaskCategory.tts => 'TTS',
-  };
+  String get shortCode => apiValue;
 
   String get subtitle => switch (this) {
     VoiceTaskCategory.stt => 'Үн буйруктары жана күнүмдүк сүйлөмдөр',
@@ -141,7 +191,7 @@ enum VoiceTaskCategory {
 
   String get rewardSummary => switch (this) {
     VoiceTaskCategory.stt => '+10 упай · 10 сүйлөм',
-    VoiceTaskCategory.tts => '+20 упай · 5 абзац',
+    VoiceTaskCategory.tts => '+20 упай · 10 сүйлөм',
   };
 
   IconData get icon => switch (this) {
@@ -150,7 +200,7 @@ enum VoiceTaskCategory {
   };
 }
 
-/// Phrase / paragraph prompt for Kyrgyz banking STT or TTS recording.
+/// Phrase / prompt model matching `PromptOut` in `un_kosh_backend/app/schemas.py`.
 class VoicePhrase {
   const VoicePhrase({
     required this.id,
@@ -158,6 +208,7 @@ class VoicePhrase {
     required this.text,
     required this.topicTag,
     required this.points,
+    this.hint,
   });
 
   final String id;
@@ -165,48 +216,68 @@ class VoicePhrase {
   final String text;
   final String topicTag;
   final int points;
+  final String? hint;
 
   String get quotedText => '«$text»';
 
   factory VoicePhrase.fromJson(Map<String, dynamic> json) {
     final category = VoiceTaskCategory.fromApiValue(
-      (json['category'] ?? 'stt').toString(),
+      (json['category'] ?? 'STT').toString(),
     );
+    final rawDomain = (json['domain'] ?? json['topic_tag'] ?? '').toString();
+    final topicTag = switch (rawDomain.trim().toLowerCase()) {
+      'banking' => 'Банкинг',
+      'daily' => 'Күнүмдүк',
+      '' => 'Банкинг',
+      _ => rawDomain,
+    };
+
     return VoicePhrase(
-      id: (json['id'] ?? '').toString(),
+      id: (json['id'] ?? json['prompt_id'] ?? '').toString(),
       category: category,
-      text: (json['text'] ?? '').toString(),
-      topicTag: (json['topic_tag'] ?? json['topicTag'] ?? 'Банкинг').toString(),
-      points: (json['points'] as num?)?.toInt() ?? category.pointsPerItem,
+      text: (json['text'] ?? json['prompt_text'] ?? '').toString(),
+      topicTag: topicTag,
+      points:
+          (json['points_reward'] as num?)?.toInt() ??
+          (json['points'] as num?)?.toInt() ??
+          category.pointsPerItem,
+      hint: json['hint']?.toString(),
     );
   }
 
   Map<String, dynamic> toJson() => {
-    'id': id,
+    'id': int.tryParse(id) ?? id,
     'category': category.apiValue,
     'text': text,
-    'topic_tag': topicTag,
-    'points': points,
+    'domain': topicTag,
+    'hint': hint,
+    'points_reward': points,
   };
 }
 
-/// Verification status of a submitted voice recording.
+/// Verification status matching `un_kosh_backend` (`pending`, `approved`, `rejected`).
 enum RecordingVerificationStatus {
   pendingReview,
   approved,
   needsRerecord;
 
   static RecordingVerificationStatus fromApiValue(String raw) {
-    return switch (raw.trim()) {
-      'approved' || 'Кабыл алынды' => RecordingVerificationStatus.approved,
-      'needsRerecord' ||
+    return switch (raw.trim().toLowerCase()) {
+      'approved' || 'кабыл алынды' => RecordingVerificationStatus.approved,
+      'rejected' ||
+      'needsrerecord' ||
       'needs_rerecord' ||
-      'Кайра жаздыруу керек' => RecordingVerificationStatus.needsRerecord,
+      'кайра жаздыруу' ||
+      'кайра жаздыруу керек' => RecordingVerificationStatus.needsRerecord,
       _ => RecordingVerificationStatus.pendingReview,
     };
   }
 
-  String get apiValue => name;
+  String get apiValue => switch (this) {
+    RecordingVerificationStatus.pendingReview => 'pending',
+    RecordingVerificationStatus.approved => 'approved',
+    RecordingVerificationStatus.needsRerecord => 'rejected',
+  };
 
   String get label => switch (this) {
     RecordingVerificationStatus.pendingReview => 'Текшерилүүдө',
@@ -215,45 +286,70 @@ enum RecordingVerificationStatus {
   };
 }
 
-/// User recording entry displayed in "Менин жаздырууларым".
+/// User recording entry matching `RecordingOut` in `un_kosh_backend/app/schemas.py`.
 class RecordedSubmission {
   const RecordedSubmission({
     required this.id,
-    required this.phraseId,
+    required this.promptId,
     required this.category,
-    required this.text,
+    required this.promptText,
     required this.dateLabel,
-    required this.durationSeconds,
+    required this.durationSec,
     required this.status,
     required this.points,
     required this.waveformHeights,
+    this.audioUrl,
     this.localAudioPath,
-    this.remoteAudioUrl,
+    this.userName = 'Нургуль Чоюбекова',
+    this.department = 'Маалыматтарды анализдөө бөлүмү',
+    this.region = 'Бишкек',
+    this.statusLabel,
+    this.reviewerNote,
+    this.createdAt,
     this.metadata = const <String, String>{},
   });
 
   final String id;
-  final String phraseId;
+  final String promptId;
   final VoiceTaskCategory category;
-  final String text;
+  final String promptText;
   final String dateLabel;
-  final double durationSeconds;
+  final double durationSec;
   final RecordingVerificationStatus status;
   final int points;
   final List<double> waveformHeights;
 
-  /// Local `.wav` file path recorded via `record` for real `just_audio` playback.
+  /// Full playback URL returned by FastAPI (`audio_url`).
+  final String? audioUrl;
+
+  /// Local `.wav` file path recorded on device for immediate offline/local playback.
   final String? localAudioPath;
-  final String? remoteAudioUrl;
+
+  final String userName;
+  final String department;
+  final String region;
+  final String? statusLabel;
+  final String? reviewerNote;
+  final DateTime? createdAt;
   final Map<String, String> metadata;
+
+  // Backward-compatible getters used across UI screens & widgets
+  String get phraseId => promptId;
+  String get text => promptText;
+  double get durationSeconds => durationSec;
 
   bool get hasLocalAudio =>
       localAudioPath != null && localAudioPath!.isNotEmpty;
 
-  String get quotedText => text.startsWith('«') ? text : '«$text»';
+  bool get hasRemoteAudio => audioUrl != null && audioUrl!.isNotEmpty;
+
+  bool get isPlayable => hasLocalAudio || hasRemoteAudio;
+
+  String get quotedText =>
+      promptText.startsWith('«') ? promptText : '«$promptText»';
 
   String get formattedDuration {
-    final totalSeconds = durationSeconds.round().clamp(1, 3599);
+    final totalSeconds = durationSec.round().clamp(1, 3599);
     final mins = (totalSeconds ~/ 60).toString().padLeft(2, '0');
     final secs = (totalSeconds % 60).toString().padLeft(2, '0');
     return '$mins:$secs';
@@ -262,137 +358,297 @@ class RecordedSubmission {
   RecordedSubmission copyWith({
     String? id,
     String? localAudioPath,
-    String? remoteAudioUrl,
+    String? audioUrl,
     List<double>? waveformHeights,
+    String? reviewerNote,
     Map<String, String>? metadata,
   }) {
     return RecordedSubmission(
       id: id ?? this.id,
-      phraseId: phraseId,
+      promptId: promptId,
       category: category,
-      text: text,
+      promptText: promptText,
       dateLabel: dateLabel,
-      durationSeconds: durationSeconds,
+      durationSec: durationSec,
       status: status,
       points: points,
       waveformHeights: waveformHeights ?? this.waveformHeights,
+      audioUrl: audioUrl ?? this.audioUrl,
       localAudioPath: localAudioPath ?? this.localAudioPath,
-      remoteAudioUrl: remoteAudioUrl ?? this.remoteAudioUrl,
+      userName: userName,
+      department: department,
+      region: region,
+      statusLabel: statusLabel,
+      reviewerNote: reviewerNote ?? this.reviewerNote,
+      createdAt: createdAt,
       metadata: metadata ?? this.metadata,
     );
   }
 
   factory RecordedSubmission.fromJson(Map<String, dynamic> json) {
     final category = VoiceTaskCategory.fromApiValue(
-      (json['category'] ?? 'stt').toString(),
+      (json['category'] ?? 'STT').toString(),
     );
+    final status = RecordingVerificationStatus.fromApiValue(
+      (json['status'] ?? 'pending').toString(),
+    );
+    final awarded = (json['points_awarded'] as num?)?.toInt() ?? 0;
+    final explicitPoints = (json['points'] as num?)?.toInt();
+    final resolvedPoints = switch (status) {
+      RecordingVerificationStatus.approved =>
+        awarded > 0 ? awarded : (explicitPoints ?? category.pointsPerItem),
+      _ => explicitPoints ?? category.pointsPerItem,
+    };
+
     final rawWave = json['waveform_heights'] ?? json['waveformHeights'];
     final heights = rawWave is List
         ? rawWave.map((e) => (e as num).toDouble()).toList()
         : const <double>[12, 18, 14, 20, 12, 16, 14, 18, 10, 12];
 
-    final rawMeta = json['metadata'];
-    final parsedMeta = <String, String>{};
-    if (rawMeta is Map) {
-      for (final entry in rawMeta.entries) {
-        parsedMeta[entry.key.toString()] = entry.value.toString();
-      }
-    }
+    final rawCreatedAt = json['created_at']?.toString();
+    final parsedCreatedAt = rawCreatedAt != null && rawCreatedAt.isNotEmpty
+        ? DateTime.tryParse(rawCreatedAt)?.toLocal()
+        : null;
+    final dateLabel = _formatCreatedAtDate(
+      rawCreatedAt,
+      fallback: (json['date_label'] ?? '09.12.2026').toString(),
+    );
+
+    final rawNote = json['reviewer_note']?.toString().trim();
+    final reviewerNote = (rawNote != null && rawNote.isNotEmpty)
+        ? rawNote
+        : null;
+
+    final userName = (json['user_name'] ?? 'Нургуль Чоюбекова').toString();
+    final department = (json['department'] ?? 'Жалпы').toString();
+    final region = (json['region'] ?? 'Бишкек').toString();
 
     return RecordedSubmission(
       id: (json['id'] ?? '').toString(),
-      phraseId: (json['phrase_id'] ?? json['prompt_id'] ?? '').toString(),
+      promptId: (json['prompt_id'] ?? json['phrase_id'] ?? '').toString(),
       category: category,
-      text: (json['text'] ?? json['prompt_text'] ?? '').toString(),
-      dateLabel: (json['date_label'] ?? json['dateLabel'] ?? '08.12.2026')
-          .toString(),
-      durationSeconds:
-          (json['duration_seconds'] ?? json['duration_sec'] as num?)
+      promptText: (json['prompt_text'] ?? json['text'] ?? '').toString(),
+      dateLabel: dateLabel,
+      durationSec:
+          ((json['duration_sec'] ?? json['duration_seconds']) as num?)
               ?.toDouble() ??
-          4.0,
-      status: RecordingVerificationStatus.fromApiValue(
-        (json['status'] ?? 'pendingReview').toString(),
-      ),
-      points: (json['points'] as num?)?.toInt() ?? category.pointsPerItem,
+          0.0,
+      status: status,
+      statusLabel: json['status_label']?.toString(),
+      reviewerNote: reviewerNote,
+      createdAt: parsedCreatedAt,
+      points: resolvedPoints,
       waveformHeights: heights,
+      audioUrl: json['audio_url']?.toString(),
       localAudioPath: json['local_audio_path']?.toString(),
-      remoteAudioUrl: json['audio_url']?.toString(),
-      metadata: parsedMeta,
+      userName: userName,
+      department: department,
+      region: region,
+      metadata: <String, String>{
+        'user_name': userName,
+        'department': department,
+        'region': region,
+      },
     );
   }
 
   Map<String, dynamic> toJson() => {
-    'id': id,
-    'phrase_id': phraseId,
+    'id': int.tryParse(id) ?? id,
+    'prompt_id': int.tryParse(promptId) ?? promptId,
     'category': category.apiValue,
-    'text': text,
-    'date_label': dateLabel,
-    'duration_seconds': durationSeconds,
+    'prompt_text': promptText,
+    'user_name': userName,
+    'department': department,
+    'region': region,
+    'audio_url': audioUrl,
+    'duration_sec': durationSec,
     'status': status.apiValue,
-    'points': points,
-    'waveform_heights': waveformHeights,
-    if (localAudioPath != null) 'local_audio_path': localAudioPath,
-    if (remoteAudioUrl != null) 'audio_url': remoteAudioUrl,
-    'metadata': metadata,
+    'status_label': statusLabel ?? status.label,
+    'reviewer_note': reviewerNote,
+    'points_awarded': status == RecordingVerificationStatus.approved
+        ? points
+        : 0,
   };
+
+  static String _formatCreatedAtDate(
+    String? rawIso, {
+    required String fallback,
+  }) {
+    if (rawIso == null || rawIso.isEmpty) return fallback;
+    final parsed = DateTime.tryParse(rawIso)?.toLocal();
+    if (parsed == null) return fallback;
+    final day = parsed.day.toString().padLeft(2, '0');
+    final month = parsed.month.toString().padLeft(2, '0');
+    return '$day.$month.${parsed.year}';
+  }
 }
 
-/// Contributor entry on the Leaderboard ("Рейтинг").
+/// Contributor or Department entry matching `UserLeaderboardEntry` &
+/// `DepartmentLeaderboardEntry` in `un_kosh_backend/app/schemas.py`.
 class LeaderboardEntry {
   const LeaderboardEntry({
     required this.rank,
-    required this.name,
+    required this.userName,
     required this.shortName,
     required this.initials,
     required this.recordingsCount,
     required this.points,
     required this.avatarTone,
+    this.userId,
     this.department,
+    this.region,
+    this.approvedRecordings = 0,
+    this.pendingRecordings = 0,
+    this.totalDurationSec = 0.0,
   });
 
   final int rank;
-  final String name;
+  final int? userId;
+  final String userName;
   final String shortName;
   final String initials;
   final int recordingsCount;
   final int points;
   final AvatarTone avatarTone;
   final String? department;
+  final String? region;
+  final int approvedRecordings;
+  final int pendingRecordings;
+  final double totalDurationSec;
 
-  factory LeaderboardEntry.fromJson(Map<String, dynamic> json) {
-    final toneStr = (json['avatar_tone'] ?? 'emerald').toString();
-    final tone = switch (toneStr) {
-      'gold' => AvatarTone.gold,
-      'neutral' => AvatarTone.neutral,
-      'vibrant' => AvatarTone.vibrant,
-      _ => AvatarTone.emerald,
-    };
-    final name = (json['name'] ?? '').toString();
+  String get name => userName;
+
+  factory LeaderboardEntry.fromUserJson(Map<String, dynamic> json) {
+    final rank = (json['rank'] as num?)?.toInt() ?? 1;
+    final fullName = (json['user_name'] ?? json['name'] ?? 'Аноним')
+        .toString()
+        .trim();
     return LeaderboardEntry(
-      rank: (json['rank'] as num?)?.toInt() ?? 1,
-      name: name,
-      shortName: (json['short_name'] ?? name).toString(),
-      initials: (json['initials'] ?? 'УК').toString(),
-      recordingsCount: (json['recordings_count'] as num?)?.toInt() ?? 0,
+      rank: rank,
+      userId: (json['user_id'] as num?)?.toInt(),
+      userName: fullName,
+      shortName: (json['short_name'] ?? _abbreviateName(fullName)).toString(),
+      initials: (json['initials'] ?? _extractInitials(fullName)).toString(),
+      recordingsCount:
+          (json['total_recordings'] as num?)?.toInt() ??
+          (json['recordings_count'] as num?)?.toInt() ??
+          0,
+      approvedRecordings: (json['approved_recordings'] as num?)?.toInt() ?? 0,
+      pendingRecordings: (json['pending_recordings'] as num?)?.toInt() ?? 0,
+      totalDurationSec: (json['total_duration_sec'] as num?)?.toDouble() ?? 0.0,
       points: (json['points'] as num?)?.toInt() ?? 0,
-      avatarTone: tone,
+      avatarTone: _toneForRank(rank, json['avatar_tone']?.toString()),
       department: json['department']?.toString(),
+      region: json['region']?.toString(),
     );
   }
 
-  Map<String, dynamic> toJson() => {
-    'rank': rank,
-    'name': name,
-    'short_name': shortName,
-    'initials': initials,
-    'recordings_count': recordingsCount,
-    'points': points,
-    'avatar_tone': avatarTone.name,
-    if (department != null) 'department': department,
-  };
+  factory LeaderboardEntry.fromDepartmentJson(Map<String, dynamic> json) {
+    final rank = (json['rank'] as num?)?.toInt() ?? 1;
+    final dept = (json['department'] ?? json['name'] ?? 'Жалпы')
+        .toString()
+        .trim();
+    return LeaderboardEntry(
+      rank: rank,
+      userName: dept,
+      shortName: _shortenDepartment(dept),
+      initials: _extractInitials(dept),
+      recordingsCount:
+          (json['total_recordings'] as num?)?.toInt() ??
+          (json['recordings_count'] as num?)?.toInt() ??
+          0,
+      approvedRecordings: (json['approved_recordings'] as num?)?.toInt() ?? 0,
+      totalDurationSec: (json['total_duration_sec'] as num?)?.toDouble() ?? 0.0,
+      points: (json['points'] as num?)?.toInt() ?? 0,
+      avatarTone: _toneForRank(rank, json['avatar_tone']?.toString()),
+      department: dept,
+    );
+  }
+
+  static AvatarTone _toneForRank(int rank, String? explicitTone) {
+    if (explicitTone != null) {
+      return switch (explicitTone) {
+        'gold' => AvatarTone.gold,
+        'neutral' => AvatarTone.neutral,
+        'vibrant' => AvatarTone.vibrant,
+        _ => AvatarTone.emerald,
+      };
+    }
+    return switch (rank) {
+      1 || 3 => AvatarTone.gold,
+      2 || 4 || 8 => AvatarTone.emerald,
+      _ => AvatarTone.neutral,
+    };
+  }
+
+  static String _abbreviateName(String fullName) {
+    final parts = fullName
+        .split(RegExp(r'\s+'))
+        .where((s) => s.isNotEmpty)
+        .toList();
+    if (parts.length <= 1) return fullName;
+    return '${parts.first} ${parts[1].characters.first}.';
+  }
+
+  static String _shortenDepartment(String dept) {
+    final words = dept
+        .split(RegExp(r'\s+'))
+        .where((s) => s.isNotEmpty)
+        .toList();
+    if (words.isEmpty) return 'Жалпы';
+    if (words.first.length <= 12) return words.first;
+    return '${words.first.characters.take(10)}…';
+  }
+
+  static String _extractInitials(String label) {
+    final parts = label
+        .split(RegExp(r'\s+'))
+        .where((s) => s.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) return 'ҮК';
+    if (parts.length == 1) {
+      final chars = parts.first.characters.take(2).toString();
+      return chars.toUpperCase();
+    }
+    return '${parts[0].characters.first}${parts[1].characters.first}'
+        .toUpperCase();
+  }
 }
 
 enum AvatarTone { emerald, gold, neutral, vibrant }
+
+/// Platform summary returned inside `/api/v1/leaderboard`.
+class PlatformSummaryStats {
+  const PlatformSummaryStats({
+    this.totalRecordings = 0,
+    this.approvedRecordings = 0,
+    this.pendingRecordings = 0,
+    this.rejectedRecordings = 0,
+    this.totalDurationSec = 0.0,
+    this.totalContributors = 0,
+    this.totalPointsAwarded = 0,
+  });
+
+  final int totalRecordings;
+  final int approvedRecordings;
+  final int pendingRecordings;
+  final int rejectedRecordings;
+  final double totalDurationSec;
+  final int totalContributors;
+  final int totalPointsAwarded;
+
+  factory PlatformSummaryStats.fromJson(Map<String, dynamic> json) {
+    return PlatformSummaryStats(
+      totalRecordings: (json['total_recordings'] as num?)?.toInt() ?? 0,
+      approvedRecordings: (json['approved_recordings'] as num?)?.toInt() ?? 0,
+      pendingRecordings: (json['pending_recordings'] as num?)?.toInt() ?? 0,
+      rejectedRecordings: (json['rejected_recordings'] as num?)?.toInt() ?? 0,
+      totalDurationSec: (json['total_duration_sec'] as num?)?.toDouble() ?? 0.0,
+      totalContributors: (json['total_contributors'] as num?)?.toInt() ?? 0,
+      totalPointsAwarded: (json['total_points_awarded'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
 
 /// Achievement badge shown on "Сыйлыктар".
 class AchievementBadgeModel {

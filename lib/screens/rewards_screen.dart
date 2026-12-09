@@ -80,6 +80,8 @@ class RewardsScreen extends StatelessWidget {
     final rewards = KyrgyzPhrasesData.rewards;
 
     return SingleChildScrollView(
+      primary: false,
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.pageMargin,
         AppSpacing.gutterLg,
@@ -148,7 +150,7 @@ class RewardsScreen extends StatelessWidget {
               borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
               boxShadow: const [
                 BoxShadow(
-                  color: Color(0x38006B48),
+                  color: Color(0x36009C4D),
                   blurRadius: 16,
                   offset: Offset(0, 4),
                 ),

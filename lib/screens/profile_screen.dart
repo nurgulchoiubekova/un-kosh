@@ -26,6 +26,8 @@ class ProfileScreen extends StatelessWidget {
     required this.onChangeDialect,
     required this.onToggleNotifications,
     required this.onEditProfile,
+    this.onSwitchContributor,
+    this.onRefresh,
     required this.onConfigureBackend,
     required this.onOpenAboutPlatform,
   });
@@ -45,6 +47,8 @@ class ProfileScreen extends StatelessWidget {
   final ValueChanged<String> onChangeDialect;
   final ValueChanged<bool> onToggleNotifications;
   final ValueChanged<String> onEditProfile;
+  final VoidCallback? onSwitchContributor;
+  final Future<void> Function()? onRefresh;
   final void Function({required bool useMockMode, required String baseUrl})
   onConfigureBackend;
   final VoidCallback onOpenAboutPlatform;
@@ -309,7 +313,9 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
+    final scrollView = SingleChildScrollView(
+      primary: false,
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.pageMargin,
         AppSpacing.gutterLg,
@@ -552,6 +558,17 @@ class ProfileScreen extends StatelessWidget {
             clipBehavior: Clip.antiAlias,
             child: Column(
               children: [
+                if (onSwitchContributor != null) ...[
+                  _SettingsRow(
+                    icon: Icons.badge_outlined,
+                    title: 'Катышуучу жана бөлүм',
+                    subtitle:
+                        '$fullName • ${departmentBadge.split('•').last.trim()}',
+                    onTap: onSwitchContributor!,
+                  ),
+                  const Divider(height: 1, color: AppColors.surfaceContainer),
+                ],
+
                 _SettingsRow(
                   icon: Icons.public_rounded,
                   title: 'Аймак / Диалект',
@@ -649,6 +666,13 @@ class ProfileScreen extends StatelessWidget {
           ),
         ],
       ),
+    );
+
+    if (onRefresh == null) return scrollView;
+    return RefreshIndicator(
+      color: AppColors.primary,
+      onRefresh: onRefresh!,
+      child: scrollView,
     );
   }
 }

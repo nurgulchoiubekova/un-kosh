@@ -4,7 +4,7 @@ import '../models/voice_models.dart';
 import '../services/api_service.dart';
 
 /// Repository layer isolating data access, caching, and metadata enrichment
-/// between UI screens and [ApiService].
+/// between UI screens and [ApiService] (`un_kosh_backend`).
 class VoiceRepository {
   VoiceRepository({ApiService? apiService})
     : _apiService = apiService ?? ApiService();
@@ -55,6 +55,8 @@ class VoiceRepository {
     required double durationSec,
     required List<double> compactWaveformHeights,
     required String region,
+    String userName = 'Нургуль Чоюбекова',
+    String department = 'Маалыматтарды анализдөө бөлүмү',
     String gender = 'female',
     String ageGroup = '25-34',
     String? deviceInfo,
@@ -65,11 +67,13 @@ class VoiceRepository {
       category: phrase.category.apiValue,
       durationSec: durationSec,
       metadata: <String, String>{
+        'user_name': userName,
+        'department': department,
+        'region': region,
+        'prompt_text': phrase.text,
         'gender': gender,
         'ageGroup': ageGroup,
-        'region': region,
         'deviceInfo': ?deviceInfo,
-        'promptText': phrase.text,
       },
     );
 
@@ -80,8 +84,11 @@ class VoiceRepository {
     return withWaveform;
   }
 
-  Future<List<RecordedSubmission>> getMyRecordings() {
-    return _apiService.fetchMyRecordings();
+  Future<List<RecordedSubmission>> getMyRecordings({
+    String? userName,
+    String? status,
+  }) {
+    return _apiService.fetchMyRecordings(userName: userName, status: status);
   }
 
   Future<List<LeaderboardEntry>> getLeaderboard(String period) {

@@ -131,13 +131,14 @@ class VoicePlaybackState {
   final bool isCompleted;
 }
 
-/// Cross-platform audio player contract for local `.wav` preview & history replay.
+/// Cross-platform audio player contract for local `.wav` & remote `audio_url` playback.
 abstract interface class VoiceAudioPlayerService {
   Stream<Duration> get positionStream;
   Stream<Duration?> get durationStream;
   Stream<VoicePlaybackState> get playbackStateStream;
 
   Future<Duration?> setFilePath(String filePath);
+  Future<Duration?> setAudioUrl(String url);
   Future<void> play();
   Future<void> pause();
   Future<void> stop();
@@ -170,6 +171,11 @@ class RealVoiceAudioPlayerService implements VoiceAudioPlayerService {
   @override
   Future<Duration?> setFilePath(String filePath) {
     return _instance.setFilePath(filePath);
+  }
+
+  @override
+  Future<Duration?> setAudioUrl(String url) {
+    return _instance.setUrl(url);
   }
 
   @override

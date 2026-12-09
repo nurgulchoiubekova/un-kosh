@@ -20,8 +20,8 @@ class UnKoshBrandEmblem extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x14006B48),
-            blurRadius: 6,
+            color: Color(0x22009C4D),
+            blurRadius: 8,
             offset: Offset(0, 2),
           ),
         ],

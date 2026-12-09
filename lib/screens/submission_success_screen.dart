@@ -59,7 +59,7 @@ class SubmissionSuccessScreen extends StatelessWidget {
                                   shape: BoxShape.circle,
                                   boxShadow: [
                                     BoxShadow(
-                                      color: Color(0x40006B48),
+                                      color: Color(0x3D009C4D),
                                       blurRadius: 20,
                                       offset: Offset(0, 8),
                                     ),

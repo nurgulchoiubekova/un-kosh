@@ -21,6 +21,9 @@ class HomeScreen extends StatelessWidget {
     required this.dailyTarget,
     required this.topThreeLeaderboard,
     required this.isLeaderboardLoading,
+    this.serverWarningMessage,
+    this.onRetryServer,
+    this.onRefresh,
     required this.onSelectCategory,
     required this.onOpenAllTasks,
     required this.onOpenLeaderboard,
@@ -35,6 +38,9 @@ class HomeScreen extends StatelessWidget {
   final int dailyTarget;
   final List<LeaderboardEntry> topThreeLeaderboard;
   final bool isLeaderboardLoading;
+  final String? serverWarningMessage;
+  final VoidCallback? onRetryServer;
+  final Future<void> Function()? onRefresh;
   final ValueChanged<VoiceTaskCategory> onSelectCategory;
   final VoidCallback onOpenAllTasks;
   final VoidCallback onOpenLeaderboard;
@@ -44,7 +50,9 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final topThree = topThreeLeaderboard.take(3).toList();
 
-    return SingleChildScrollView(
+    final scrollView = SingleChildScrollView(
+      primary: false,
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.pageMargin,
         AppSpacing.gutterLg,
@@ -98,6 +106,55 @@ class HomeScreen extends StatelessWidget {
           ),
 
           const SizedBox(height: AppSpacing.gutterLg),
+
+          if (serverWarningMessage != null) ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+              decoration: BoxDecoration(
+                color: AppColors.secondaryContainer,
+                borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.wifi_off_rounded,
+                    size: 18,
+                    color: AppColors.onSecondaryContainer,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      serverWarningMessage!,
+                      style: AppTypography.labelSm.copyWith(
+                        color: AppColors.onSecondaryContainer,
+                      ),
+                    ),
+                  ),
+                  if (onRetryServer != null) ...[
+                    const SizedBox(width: 8),
+                    InkWell(
+                      onTap: onRetryServer,
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 4,
+                        ),
+                        child: Text(
+                          'Кайра',
+                          style: AppTypography.labelMd.copyWith(
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.gutterLg),
+          ],
 
           // Contribution Progress Card
           DailyProgressCard(
@@ -198,6 +255,16 @@ class HomeScreen extends StatelessWidget {
                       ),
                     ),
                   )
+                else if (topThree.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Text(
+                      'Азырынча рейтинг бош. Биринчи болуп үн жаздырып, 1-орунга чыгыңыз!',
+                      style: AppTypography.bodyMd.copyWith(
+                        color: AppColors.onSurfaceVariant,
+                      ),
+                    ),
+                  )
                 else
                   for (var i = 0; i < topThree.length; i++) ...[
                     if (i > 0) const SizedBox(height: AppSpacing.gutterMd),
@@ -208,6 +275,13 @@ class HomeScreen extends StatelessWidget {
           ),
         ],
       ),
+    );
+
+    if (onRefresh == null) return scrollView;
+    return RefreshIndicator(
+      color: AppColors.primary,
+      onRefresh: onRefresh!,
+      child: scrollView,
     );
   }
 }

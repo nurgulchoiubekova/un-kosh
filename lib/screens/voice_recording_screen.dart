@@ -614,7 +614,7 @@ class _VoiceRecordingScreenState extends State<VoiceRecordingScreen> {
                                         shape: BoxShape.circle,
                                         boxShadow: [
                                           BoxShadow(
-                                            color: Color(0x52006B48),
+                                            color: Color(0x4D009C4D),
                                             blurRadius: 24,
                                             offset: Offset(0, 8),
                                           ),
@@ -814,7 +814,9 @@ class _VoiceRecordingScreenState extends State<VoiceRecordingScreen> {
               children: [
                 Expanded(
                   child: Text(
-                    'Табигый ылдамдыкта сүйлөңүз',
+                    (phrase.hint != null && phrase.hint!.trim().isNotEmpty)
+                        ? phrase.hint!
+                        : 'Табигый ылдамдыкта сүйлөңүз',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTypography.labelSm,

@@ -6,18 +6,18 @@ import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
 import 'user_avatar.dart';
 
-/// Top-3 Podium Card matching _5/code.html (2nd left, elevated 1st center with gold badge, 3rd right).
+/// Top-3 Podium Card matching _5/code.html (supports 1, 2, or 3+ active contributors).
 class LeaderboardPodiumCard extends StatelessWidget {
   const LeaderboardPodiumCard({
     super.key,
     required this.first,
-    required this.second,
-    required this.third,
+    this.second,
+    this.third,
   });
 
   final LeaderboardEntry first;
-  final LeaderboardEntry second;
-  final LeaderboardEntry third;
+  final LeaderboardEntry? second;
+  final LeaderboardEntry? third;
 
   @override
   Widget build(BuildContext context) {
@@ -39,14 +39,16 @@ class LeaderboardPodiumCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Expanded(
-            child: _PodiumColumn(
-              entry: second,
-              avatarSize: 56,
-              borderColor: AppColors.outlineVariant,
-              badgeBg: AppColors.surfaceContainerHigh,
-              badgeFg: AppColors.onSurface,
-              isChampion: false,
-            ),
+            child: second != null
+                ? _PodiumColumn(
+                    entry: second!,
+                    avatarSize: 56,
+                    borderColor: AppColors.outlineVariant,
+                    badgeBg: AppColors.surfaceContainerHigh,
+                    badgeFg: AppColors.onSurface,
+                    isChampion: false,
+                  )
+                : const SizedBox.shrink(),
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -64,14 +66,16 @@ class LeaderboardPodiumCard extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: _PodiumColumn(
-              entry: third,
-              avatarSize: 56,
-              borderColor: AppColors.secondaryContainer,
-              badgeBg: AppColors.secondaryContainer,
-              badgeFg: AppColors.onSecondaryContainer,
-              isChampion: false,
-            ),
+            child: third != null
+                ? _PodiumColumn(
+                    entry: third!,
+                    avatarSize: 56,
+                    borderColor: AppColors.secondaryContainer,
+                    badgeBg: AppColors.secondaryContainer,
+                    badgeFg: AppColors.onSecondaryContainer,
+                    isChampion: false,
+                  )
+                : const SizedBox.shrink(),
           ),
         ],
       ),
@@ -259,7 +263,7 @@ class StickyCurrentUserRankCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x47006B48),
+            color: Color(0x42009C4D),
             blurRadius: 20,
             offset: Offset(0, 6),
           ),
@@ -277,7 +281,9 @@ class StickyCurrentUserRankCard extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              'Сиз — $rank-орун • $recordingsCount жаздыруу • ${formatCommaThousands(points)} упай',
+              rank > 0
+                  ? 'Сиз — $rank-орун • $recordingsCount жаздыруу • ${formatCommaThousands(points)} упай'
+                  : 'Сиз — орунда жоксуз • $recordingsCount жаздыруу • ${formatCommaThousands(points)} упай',
               style: AppTypography.labelMd.copyWith(color: AppColors.onPrimary),
             ),
           ),

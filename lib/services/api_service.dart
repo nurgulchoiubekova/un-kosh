@@ -9,12 +9,12 @@ import 'package:path/path.dart' as p;
 import '../data/kyrgyz_phrases_data.dart';
 import '../models/voice_models.dart';
 
-// Top-level background isolate parsers (following flutter-use-http-package best practices)
+// Top-level background isolate parsers matching `un_kosh_backend` Pydantic schemas
 List<VoicePhrase> _parsePromptsJson(String responseBody) {
   final decoded = jsonDecode(responseBody);
   final rawList = switch (decoded) {
-    {'items': final List<dynamic> items} => items,
     final List<dynamic> list => list,
+    {'items': final List<dynamic> items} => items,
     _ => const <dynamic>[],
   };
   return rawList
@@ -26,8 +26,8 @@ List<VoicePhrase> _parsePromptsJson(String responseBody) {
 List<RecordedSubmission> _parseRecordingsJson(String responseBody) {
   final decoded = jsonDecode(responseBody);
   final rawList = switch (decoded) {
-    {'items': final List<dynamic> items} => items,
     final List<dynamic> list => list,
+    {'items': final List<dynamic> items} => items,
     _ => const <dynamic>[],
   };
   return rawList
@@ -36,37 +36,71 @@ List<RecordedSubmission> _parseRecordingsJson(String responseBody) {
       .toList();
 }
 
-List<LeaderboardEntry> _parseLeaderboardJson(String responseBody) {
-  final decoded = jsonDecode(responseBody);
-  final rawList = switch (decoded) {
-    {'items': final List<dynamic> items} => items,
-    final List<dynamic> list => list,
-    _ => const <dynamic>[],
-  };
-  return rawList
-      .whereType<Map<String, dynamic>>()
-      .map(LeaderboardEntry.fromJson)
-      .toList();
+class _LeaderboardParseArgs {
+  const _LeaderboardParseArgs(this.responseBody, this.period);
+  final String responseBody;
+  final String period;
 }
 
-/// Centralized HTTP client configuration for "ҮН КОШ" REST API with
-/// JWT bearer authentication and offline/mock fallback toggle.
+List<LeaderboardEntry> _parseLeaderboardJson(_LeaderboardParseArgs args) {
+  final decoded = jsonDecode(args.responseBody);
+  if (decoded is Map<String, dynamic>) {
+    if (args.period == 'departments' &&
+        decoded['departments'] is List<dynamic>) {
+      return (decoded['departments'] as List<dynamic>)
+          .whereType<Map<String, dynamic>>()
+          .map(LeaderboardEntry.fromDepartmentJson)
+          .toList();
+    }
+    if (decoded['users'] is List<dynamic>) {
+      return (decoded['users'] as List<dynamic>)
+          .whereType<Map<String, dynamic>>()
+          .map(LeaderboardEntry.fromUserJson)
+          .toList();
+    }
+    if (decoded['items'] is List<dynamic>) {
+      return (decoded['items'] as List<dynamic>)
+          .whereType<Map<String, dynamic>>()
+          .map(LeaderboardEntry.fromUserJson)
+          .toList();
+    }
+  }
+  if (decoded is List<dynamic>) {
+    return decoded
+        .whereType<Map<String, dynamic>>()
+        .map(LeaderboardEntry.fromUserJson)
+        .toList();
+  }
+  return const <LeaderboardEntry>[];
+}
+
+/// Centralized HTTP client configured directly for the local `un_kosh_backend`
+/// FastAPI server (`http://127.0.0.1:8000/api/v1`, or `http://10.0.2.2:8000/api/v1` on Android).
 class ApiClient {
   ApiClient({
-    this.baseUrl = defaultProductionBaseUrl,
-    this.useMockMode = true,
-    this.mockLatency = const Duration(milliseconds: 120),
-    this.requestTimeout = const Duration(seconds: 20),
+    String? baseUrl,
+    this.useMockMode = false,
+    this.mockLatency = const Duration(milliseconds: 80),
+    this.requestTimeout = const Duration(seconds: 15),
     http.Client? httpClient,
     this.jwtToken,
-  }) : _httpClient = httpClient ?? http.Client();
+  }) : baseUrl = baseUrl ?? resolveDefaultBaseUrl(),
+       _httpClient = httpClient ?? http.Client();
 
-  static const String defaultProductionBaseUrl =
-      'https://api.unkosh.mbank.kg/v1';
   static const String defaultLocalFastApiBaseUrl =
       'http://127.0.0.1:8000/api/v1';
   static const String androidEmulatorFastApiBaseUrl =
       'http://10.0.2.2:8000/api/v1';
+  static const String defaultProductionBaseUrl =
+      'https://api.unkosh.mbank.kg/api/v1';
+
+  /// Automatically selects `10.0.2.2` on Android and `127.0.0.1` on iOS/macOS/Web.
+  static String resolveDefaultBaseUrl() {
+    if (!kIsWeb && Platform.isAndroid) {
+      return androidEmulatorFastApiBaseUrl;
+    }
+    return defaultLocalFastApiBaseUrl;
+  }
 
   String baseUrl;
   bool useMockMode;
@@ -74,6 +108,10 @@ class ApiClient {
   final Duration requestTimeout;
   final http.Client _httpClient;
   String? jwtToken;
+
+  String get _unreachableMessage =>
+      'Локалдык FastAPI серверге ($baseUrl) туташуу мүмкүн болгон жок. '
+      'Сервер иштеп жатканын текшериңиз же Профиль бөлүмүнөн демо режимди күйгүзүңүз.';
 
   Uri buildUri(String endpointPath, [Map<String, String>? queryParameters]) {
     final normalizedBase = baseUrl.endsWith('/')
@@ -109,17 +147,20 @@ class ApiClient {
           .timeout(requestTimeout);
     } on TimeoutException catch (e) {
       throw ApiException(
-        'Серверден жооп кечикүүдө. Интернет байланышын текшериңиз.',
+        _unreachableMessage,
+        isConnectionError: true,
         cause: e,
       );
     } on SocketException catch (e) {
       throw ApiException(
-        'Серверге туташуу мүмкүн болгон жок. Тармакты же демо режимди текшериңиз.',
+        _unreachableMessage,
+        isConnectionError: true,
         cause: e,
       );
     } on http.ClientException catch (e) {
       throw ApiException(
-        'Тармактык сурам аткарылган жок: ${e.message}',
+        _unreachableMessage,
+        isConnectionError: true,
         cause: e,
       );
     }
@@ -139,13 +180,22 @@ class ApiClient {
           .timeout(requestTimeout);
     } on TimeoutException catch (e) {
       throw ApiException(
-        'Серверден жооп кечикүүдө. Кайра аракет кылып көрүңүз.',
+        _unreachableMessage,
+        isConnectionError: true,
         cause: e,
       );
     } on SocketException catch (e) {
-      throw ApiException('Серверге туташуу мүмкүн болгон жок.', cause: e);
+      throw ApiException(
+        _unreachableMessage,
+        isConnectionError: true,
+        cause: e,
+      );
     } on http.ClientException catch (e) {
-      throw ApiException('Тармактык ката кетти: ${e.message}', cause: e);
+      throw ApiException(
+        _unreachableMessage,
+        isConnectionError: true,
+        cause: e,
+      );
     }
   }
 
@@ -156,17 +206,20 @@ class ApiClient {
       return await http.Response.fromStream(streamed);
     } on TimeoutException catch (e) {
       throw ApiException(
-        'Аудио жүктөө убактысы өтүп кетти. Интернетти текшериңиз.',
+        'Аудио жөнөтүүдө сервер жооп берген жок. Локалдык серверди текшериңиз.',
+        isConnectionError: true,
         cause: e,
       );
     } on SocketException catch (e) {
       throw ApiException(
-        'Аудио жөнөтүүдө серверге туташуу мүмкүн болгон жок.',
+        _unreachableMessage,
+        isConnectionError: true,
         cause: e,
       );
     } on http.ClientException catch (e) {
       throw ApiException(
-        'Аудио файлды жөнөтүүдө ката кетти: ${e.message}',
+        _unreachableMessage,
+        isConnectionError: true,
         cause: e,
       );
     }
@@ -177,17 +230,18 @@ class ApiClient {
   }
 }
 
-/// REST API + Seamless Offline/Mock Service for "ҮН КОШ".
+/// REST API Service aligned with `un_kosh_backend` (`PromptOut`, `RecordingOut`, `LeaderboardResponse`).
 class ApiService {
   ApiService({ApiClient? client}) : client = client ?? ApiClient();
 
   final ApiClient client;
 
-  /// In-memory store backing mock/demo mode so uploaded `.wav` recordings persist
-  /// across screens during an offline demo session.
-  final List<RecordedSubmission> _mockSubmissions = List<RecordedSubmission>.of(
-    KyrgyzPhrasesData.initialSubmissions,
-  );
+  final List<RecordedSubmission> _sessionSubmissions =
+      List<RecordedSubmission>.of(KyrgyzPhrasesData.initialSubmissions);
+
+  /// Local `.wav` path cache keyed by recording ID so newly uploaded recordings
+  /// play instantly from local storage while also keeping `audio_url`.
+  final Map<String, RecordedSubmission> _uploadedInSessionById = {};
 
   bool get useMockMode => client.useMockMode;
   set useMockMode(bool value) => client.useMockMode = value;
@@ -199,6 +253,13 @@ class ApiService {
     if (client.mockLatency > Duration.zero) {
       await Future<void>.delayed(client.mockLatency);
     }
+  }
+
+  /// Health check against `GET /api/v1/health`.
+  Future<bool> checkHealth() async {
+    if (client.useMockMode) return true;
+    final response = await client.get('/health');
+    return response.statusCode == 200;
   }
 
   /// 1. Employee login returning JWT token & employee profile.
@@ -214,23 +275,7 @@ class ApiService {
 
     if (client.useMockMode) {
       await _simulateMockDelay();
-      final token =
-          'mock_jwt_mbank_${identifier.trim()}_${DateTime.now().millisecondsSinceEpoch}';
-      client.jwtToken = token;
-      return EmployeeAuthSession(
-        jwtToken: token,
-        profile: const EmployeeProfile(
-          id: 'emp_1042',
-          fullName: 'Нургуль Чоюбекова',
-          displayName: 'Нургул Асанова',
-          department: 'MBANK Кызматкери • Маалыматтарды анализдөө бөлүмү',
-          region: 'Борбордук',
-          gender: 'female',
-          ageGroup: '25-34',
-          approvedPoints: 1420,
-          pendingPoints: 45,
-        ),
-      );
+      return _buildLocalEmployeeSession(identifier.trim());
     }
 
     final response = await client.postJson(
@@ -245,6 +290,12 @@ class ApiService {
       return session;
     }
 
+    // If running against `un_kosh_backend` where contributor upsert happens on `/recordings`,
+    // gracefully return a local employee profile on 404.
+    if (response.statusCode == 404) {
+      return _buildLocalEmployeeSession(identifier.trim());
+    }
+
     throw ApiException(
       _extractErrorMessage(
         response,
@@ -254,7 +305,23 @@ class ApiService {
     );
   }
 
-  /// 2. Fetch Kyrgyz STT or TTS prompts (`category`: `'stt'` or `'tts'`).
+  EmployeeAuthSession _buildLocalEmployeeSession(String identifier) {
+    final token =
+        'jwt_mbank_${identifier}_${DateTime.now().millisecondsSinceEpoch}';
+    client.jwtToken = token;
+    return EmployeeAuthSession(
+      jwtToken: token,
+      profile: const EmployeeProfile(
+        id: '1',
+        fullName: 'Нургуль Чоюбекова',
+        displayName: 'Нургул Асанова',
+        department: 'Маалыматтарды анализдөө бөлүмү',
+        region: 'Бишкек',
+      ),
+    );
+  }
+
+  /// 2. Fetch Kyrgyz STT or TTS prompts from `GET /api/v1/prompts?category=STT|TTS`.
   Future<List<VoicePhrase>> fetchPrompts({required String category}) async {
     final normalizedCategory = VoiceTaskCategory.fromApiValue(category);
 
@@ -271,7 +338,9 @@ class ApiService {
     );
 
     if (response.statusCode == 200) {
-      return compute(_parsePromptsJson, response.body);
+      return response.body.length > 32768
+          ? compute(_parsePromptsJson, response.body)
+          : _parsePromptsJson(response.body);
     }
 
     throw ApiException(
@@ -284,8 +353,9 @@ class ApiService {
     );
   }
 
-  /// 3. Upload 16kHz Mono `.wav` recording with speaker & device metadata
-  /// (`gender`, `ageGroup`, `region`, `deviceInfo`) via `multipart/form-data`.
+  /// 3. Upload 16kHz Mono `.wav` recording via `POST /api/v1/recordings` (`multipart/form-data`)
+  /// using exact FastAPI fields: `file`, `prompt_id`, `category`, `prompt_text`,
+  /// `user_name`, `department`, `region`.
   Future<RecordedSubmission> uploadRecording({
     required File wavFile,
     required String promptId,
@@ -300,9 +370,13 @@ class ApiService {
       );
     }
 
-    final gender = metadata['gender'] ?? 'unspecified';
+    final userName =
+        metadata['user_name'] ?? metadata['userName'] ?? 'Нургуль Чоюбекова';
+    final department =
+        metadata['department'] ?? 'Маалыматтарды анализдөө бөлүмү';
+    final region = metadata['region'] ?? 'Бишкек';
+    final gender = metadata['gender'] ?? 'female';
     final ageGroup = metadata['ageGroup'] ?? metadata['age_group'] ?? '25-34';
-    final region = metadata['region'] ?? 'Борбордук';
     final deviceInfo =
         metadata['deviceInfo'] ??
         metadata['device_info'] ??
@@ -310,13 +384,15 @@ class ApiService {
     final promptText = _resolvePromptText(
       promptId: promptId,
       category: taskCategory,
-      providedText: metadata['promptText'],
+      providedText: metadata['prompt_text'] ?? metadata['promptText'],
     );
 
     final normalizedMeta = <String, String>{
+      'user_name': userName,
+      'department': department,
+      'region': region,
       'gender': gender,
       'ageGroup': ageGroup,
-      'region': region,
       'deviceInfo': deviceInfo,
     };
 
@@ -328,33 +404,45 @@ class ApiService {
       final dateLabel = '$day.$month.${now.year}';
 
       final submission = RecordedSubmission(
-        id: 'rec_${now.microsecondsSinceEpoch}',
-        phraseId: promptId,
+        id: '${now.microsecondsSinceEpoch}',
+        promptId: promptId,
         category: taskCategory,
-        text: promptText,
+        promptText: promptText,
         dateLabel: dateLabel,
-        durationSeconds: durationSec,
-        // AGENTS.md rule: newly submitted recordings strictly enter "Текшерилүүдө"
+        durationSec: durationSec,
         status: RecordingVerificationStatus.pendingReview,
         points: taskCategory.pointsPerItem,
         waveformHeights: const [12, 18, 16, 20, 14, 18, 12, 16, 10, 12],
         localAudioPath: wavFile.path,
+        userName: userName,
+        department: department,
+        region: region,
         metadata: normalizedMeta,
       );
-      _mockSubmissions.insert(0, submission);
+      _sessionSubmissions.insert(0, submission);
+      _uploadedInSessionById[submission.id] = submission;
       return submission;
     }
 
     final uri = client.buildUri('/recordings');
     final request = http.MultipartRequest('POST', uri)
-      ..fields['prompt_id'] = promptId
       ..fields['category'] = taskCategory.apiValue
-      ..fields['duration_sec'] = durationSec.toStringAsFixed(2)
+      ..fields['prompt_text'] = promptText
+      ..fields['user_name'] = userName
+      ..fields['department'] = department
+      ..fields['region'] = region
+      ..fields['duration_sec'] = durationSec.toStringAsFixed(3)
       ..fields['gender'] = gender
       ..fields['age_group'] = ageGroup
-      ..fields['region'] = region
-      ..fields['device_info'] = deviceInfo
-      ..fields['prompt_text'] = promptText;
+      ..fields['device_info'] = deviceInfo;
+
+    // `un_kosh_backend` validates `int(prompt_id)` when `prompt_id` is non-empty
+    final parsedIntPromptId =
+        int.tryParse(promptId.trim()) ??
+        int.tryParse(promptId.replaceAll(RegExp(r'[^0-9]'), ''));
+    if (parsedIntPromptId != null) {
+      request.fields['prompt_id'] = parsedIntPromptId.toString();
+    }
 
     final filename = p.basename(wavFile.path);
     request.files.add(
@@ -369,9 +457,15 @@ class ApiService {
     final response = await client.sendMultipart(request);
     if (response.statusCode == 200 || response.statusCode == 201) {
       final jsonMap = jsonDecode(response.body) as Map<String, dynamic>;
-      final created = RecordedSubmission.fromJson(jsonMap)
-          .copyWith(localAudioPath: wavFile.path, metadata: normalizedMeta);
-      _mockSubmissions.insert(0, created);
+      final parsed = RecordedSubmission.fromJson(jsonMap);
+      final normalizedUrl = _rewriteLoopbackUrlIfNeeded(parsed.audioUrl);
+      final created = parsed.copyWith(
+        localAudioPath: wavFile.path,
+        audioUrl: normalizedUrl,
+        metadata: normalizedMeta,
+      );
+      _sessionSubmissions.insert(0, created);
+      _uploadedInSessionById[created.id] = created;
       return created;
     }
 
@@ -385,30 +479,39 @@ class ApiService {
     );
   }
 
-  /// 4. Fetch current user's submitted voice recordings ("Менин жаздырууларым").
-  Future<List<RecordedSubmission>> fetchMyRecordings() async {
+  /// 4. Fetch recordings from `GET /api/v1/recordings` (`RecordingOut` list).
+  Future<List<RecordedSubmission>> fetchMyRecordings({
+    String? userName,
+    String? status,
+  }) async {
     if (client.useMockMode) {
       await _simulateMockDelay();
-      return List<RecordedSubmission>.unmodifiable(_mockSubmissions);
+      return List<RecordedSubmission>.unmodifiable(_sessionSubmissions);
     }
 
-    final response = await client.get('/recordings');
+    final query = <String, String>{
+      if (userName != null && userName.trim().isNotEmpty)
+        'user_name': userName.trim(),
+      if (status != null && status.trim().isNotEmpty) 'status': status.trim(),
+    };
+
+    final response = await client.get(
+      '/recordings',
+      queryParameters: query.isEmpty ? null : query,
+    );
+
     if (response.statusCode == 200) {
-      final remoteItems = await compute(_parseRecordingsJson, response.body);
-      // Merge localAudioPath if the recording was uploaded in this local session
-      final localById = {
-        for (final item in _mockSubmissions)
-          if (item.hasLocalAudio) item.id: item,
-      };
+      final remoteItems = response.body.length > 32768
+          ? await compute(_parseRecordingsJson, response.body)
+          : _parseRecordingsJson(response.body);
       return remoteItems.map((remote) {
-        final localMatch = localById[remote.id];
-        if (localMatch != null) {
-          return remote.copyWith(
-            localAudioPath: localMatch.localAudioPath,
-            waveformHeights: localMatch.waveformHeights,
-          );
-        }
-        return remote;
+        final localMatch = _uploadedInSessionById[remote.id];
+        final resolvedUrl = _rewriteLoopbackUrlIfNeeded(remote.audioUrl);
+        return remote.copyWith(
+          audioUrl: resolvedUrl,
+          localAudioPath: localMatch?.localAudioPath,
+          waveformHeights: localMatch?.waveformHeights,
+        );
       }).toList();
     }
 
@@ -422,7 +525,7 @@ class ApiService {
     );
   }
 
-  /// 5. Fetch leaderboard rankings for `period` (`'weekly'`, `'monthly'`, `'departments'`).
+  /// 5. Fetch leaderboard from `GET /api/v1/leaderboard` (`LeaderboardResponse`).
   Future<List<LeaderboardEntry>> fetchLeaderboard(String period) async {
     final normalizedPeriod = _normalizePeriod(period);
 
@@ -441,7 +544,10 @@ class ApiService {
     );
 
     if (response.statusCode == 200) {
-      return compute(_parseLeaderboardJson, response.body);
+      final args = _LeaderboardParseArgs(response.body, normalizedPeriod);
+      return response.body.length > 32768
+          ? compute(_parseLeaderboardJson, args)
+          : _parseLeaderboardJson(args);
     }
 
     throw ApiException(
@@ -454,14 +560,31 @@ class ApiService {
     );
   }
 
-  /// Updates waveform bars on the most recently created mock/cached submission.
   void attachLocalWaveform(String submissionId, List<double> compactBars) {
-    final idx = _mockSubmissions.indexWhere((s) => s.id == submissionId);
-    if (idx >= 0) {
-      _mockSubmissions[idx] = _mockSubmissions[idx].copyWith(
+    final existing = _uploadedInSessionById[submissionId];
+    if (existing != null) {
+      _uploadedInSessionById[submissionId] = existing.copyWith(
         waveformHeights: compactBars,
       );
     }
+    final idx = _sessionSubmissions.indexWhere((s) => s.id == submissionId);
+    if (idx >= 0) {
+      _sessionSubmissions[idx] = _sessionSubmissions[idx].copyWith(
+        waveformHeights: compactBars,
+      );
+    }
+  }
+
+  /// Ensures `http://127.0.0.1:8000/...` audio URLs work on Android Emulator (`10.0.2.2`).
+  String? _rewriteLoopbackUrlIfNeeded(String? rawUrl) {
+    if (rawUrl == null || rawUrl.isEmpty) return rawUrl;
+    if (!kIsWeb &&
+        Platform.isAndroid &&
+        client.baseUrl.contains('10.0.2.2') &&
+        rawUrl.contains('127.0.0.1')) {
+      return rawUrl.replaceFirst('127.0.0.1', '10.0.2.2');
+    }
+    return rawUrl;
   }
 
   static String _normalizePeriod(String period) {

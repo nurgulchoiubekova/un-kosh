@@ -136,6 +136,49 @@ class RecordingHistoryCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
+          if (submission.reviewerNote != null &&
+              submission.reviewerNote!.trim().isNotEmpty) ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color:
+                    submission.status ==
+                        RecordingVerificationStatus.needsRerecord
+                    ? AppColors.errorContainer.withValues(alpha: 0.55)
+                    : AppColors.primaryContainer.withValues(alpha: 0.65),
+                borderRadius: BorderRadius.circular(AppSpacing.radiusDefault),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.rate_review_outlined,
+                    size: 16,
+                    color:
+                        submission.status ==
+                            RecordingVerificationStatus.needsRerecord
+                        ? AppColors.onErrorContainer
+                        : AppColors.onPrimaryContainer,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Модератор: ${submission.reviewerNote}',
+                      style: AppTypography.labelSm.copyWith(
+                        color:
+                            submission.status ==
+                                RecordingVerificationStatus.needsRerecord
+                            ? AppColors.onErrorContainer
+                            : AppColors.onPrimaryContainer,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [

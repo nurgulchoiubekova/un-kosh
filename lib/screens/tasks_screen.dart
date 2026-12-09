@@ -14,6 +14,8 @@ class TasksScreen extends StatefulWidget {
     required this.repository,
     required this.recordedPhraseIds,
     required this.onStartStudio,
+    this.isMockMode,
+    this.baseUrl,
   });
 
   final VoiceTaskCategory initialCategory;
@@ -21,12 +23,15 @@ class TasksScreen extends StatefulWidget {
   final Set<String> recordedPhraseIds;
   final void Function(VoiceTaskCategory category, int initialIndex)
   onStartStudio;
+  final bool? isMockMode;
+  final String? baseUrl;
 
   @override
   State<TasksScreen> createState() => _TasksScreenState();
 }
 
 class _TasksScreenState extends State<TasksScreen> {
+  final ScrollController _scrollController = ScrollController();
   late VoiceTaskCategory _selectedCategory = widget.initialCategory;
   List<VoicePhrase> _phrases = const <VoicePhrase>[];
   bool _isLoading = true;
@@ -39,18 +44,30 @@ class _TasksScreenState extends State<TasksScreen> {
   }
 
   @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
   void didUpdateWidget(covariant TasksScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
+    final backendChanged =
+        oldWidget.isMockMode != widget.isMockMode ||
+        oldWidget.baseUrl != widget.baseUrl;
     if (oldWidget.initialCategory != widget.initialCategory &&
         widget.initialCategory != _selectedCategory) {
       _selectedCategory = widget.initialCategory;
-      _fetchCategoryPrompts(_selectedCategory);
+      _fetchCategoryPrompts(_selectedCategory, forceRefresh: backendChanged);
+    } else if (backendChanged) {
+      _fetchCategoryPrompts(_selectedCategory, forceRefresh: true);
     }
   }
 
   Future<void> _fetchCategoryPrompts(
     VoiceTaskCategory category, {
     bool forceRefresh = false,
+    bool showSnackBarOnError = false,
   }) async {
     setState(() {
       _isLoading = true;
@@ -73,8 +90,10 @@ class _TasksScreenState extends State<TasksScreen> {
         _isLoading = false;
         _errorMessage = error.messageKy;
       });
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(error.messageKy)));
+      if (showSnackBarOnError) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.messageKy)));
+      }
     } catch (error) {
       if (!mounted || category != _selectedCategory) return;
       const msg = 'Тапшырмаларды жүктөө мүмкүн болгон жок.';
@@ -82,15 +101,17 @@ class _TasksScreenState extends State<TasksScreen> {
         _isLoading = false;
         _errorMessage = msg;
       });
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('$msg ($error)')));
+      if (showSnackBarOnError) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('$msg ($error)')));
+      }
     }
   }
 
   void _selectCategory(VoiceTaskCategory category) {
     if (_selectedCategory == category) return;
     setState(() => _selectedCategory = category);
-    _fetchCategoryPrompts(category);
+    _fetchCategoryPrompts(category, showSnackBarOnError: true);
   }
 
   @override
@@ -99,273 +120,350 @@ class _TasksScreenState extends State<TasksScreen> {
         .where((p) => widget.recordedPhraseIds.contains(p.id))
         .length;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.pageMargin,
-        AppSpacing.gutterLg,
-        AppSpacing.pageMargin,
-        28,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Тапшырмалар',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.headlineLg,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryContainer,
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
-                ),
-                child: Text(
-                  _isLoading
-                      ? 'Жүктөлүүдө...'
-                      : '$completedInCategory / ${_phrases.length} окулду',
-                  style: AppTypography.labelMd.copyWith(
-                    color: AppColors.onPrimaryContainer,
+    final isLiveBackend = !(widget.isMockMode ?? widget.repository.isMockMode);
+
+    return Scrollbar(
+      controller: _scrollController,
+      child: RefreshIndicator(
+        color: AppColors.primary,
+        onRefresh: () => _fetchCategoryPrompts(
+          _selectedCategory,
+          forceRefresh: true,
+          showSnackBarOnError: true,
+        ),
+        child: ListView(
+          key: const Key('tasks_scroll_view'),
+          controller: _scrollController,
+          primary: false,
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.pageMargin,
+            AppSpacing.gutterLg,
+            AppSpacing.pageMargin,
+            28,
+          ),
+          children: [
+            // Header
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Тапшырмалар',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.headlineLg,
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.gutterMd),
-
-          // Segmented STT / TTS Category Selector
-          Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceContainer,
-              borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-            ),
-            child: Row(
-              children: VoiceTaskCategory.values.map((category) {
-                final isSelected = category == _selectedCategory;
-                return Expanded(
-                  child: GestureDetector(
-                    onTap: () => _selectCategory(category),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 140),
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 10,
-                        horizontal: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? AppColors.surfaceContainerLowest
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(
-                          AppSpacing.radiusSm,
-                        ),
-                        boxShadow: isSelected
-                            ? const [
-                                BoxShadow(
-                                  color: Color(0x12111827),
-                                  blurRadius: 4,
-                                  offset: Offset(0, 1),
-                                ),
-                              ]
-                            : null,
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            category.icon,
-                            size: 16,
-                            color: isSelected
-                                ? AppColors.primary
-                                : AppColors.onSurfaceVariant,
-                          ),
-                          const SizedBox(width: 6),
-                          Flexible(
-                            child: Text(
-                              category.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTypography.labelMd.copyWith(
-                                color: isSelected
-                                    ? AppColors.onSurface
-                                    : AppColors.onSurfaceVariant,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryContainer,
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
+                  ),
+                  child: Text(
+                    _isLoading
+                        ? 'Жүктөлүүдө...'
+                        : '$completedInCategory / ${_phrases.length} окулду',
+                    style: AppTypography.labelMd.copyWith(
+                      color: AppColors.onPrimaryContainer,
                     ),
                   ),
-                );
-              }).toList(),
-            ),
-          ),
-
-          const SizedBox(height: AppSpacing.gutterLg),
-
-          // Featured Studio Launch Banner
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              gradient: AppColors.bannerGradient,
-              borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x33006B48),
-                  blurRadius: 16,
-                  offset: Offset(0, 4),
                 ),
               ],
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Container(
+            const SizedBox(height: AppSpacing.gutterMd),
+
+            // Segmented STT / TTS Category Selector
+            Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceContainer,
+                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+              ),
+              child: Row(
+                children: VoiceTaskCategory.values.map((category) {
+                  final isSelected = category == _selectedCategory;
+                  return Expanded(
+                    child: GestureDetector(
+                      onTap: () => _selectCategory(category),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 140),
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
+                          vertical: 10,
+                          horizontal: 8,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.18),
+                          color: isSelected
+                              ? AppColors.surfaceContainerLowest
+                              : Colors.transparent,
                           borderRadius: BorderRadius.circular(
-                            AppSpacing.radiusFull,
+                            AppSpacing.radiusSm,
                           ),
+                          boxShadow: isSelected
+                              ? const [
+                                  BoxShadow(
+                                    color: Color(0x12111827),
+                                    blurRadius: 4,
+                                    offset: Offset(0, 1),
+                                  ),
+                                ]
+                              : null,
                         ),
-                        child: Text(
-                          _selectedCategory.studioBadgeLabel,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.labelSm.copyWith(
-                            color: AppColors.onPrimary,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      '+${_selectedCategory.pointsPerItem} упай / жазуу',
-                      style: AppTypography.monoSm.copyWith(
-                        color: AppColors.mbankGold,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  _selectedCategory == VoiceTaskCategory.stt
-                      ? 'MBANK үн буйруктары жана банктык кыска сүйлөмдөр'
-                      : 'Кыргызча жасалма интеллект синтези үчүн банктык тексттер',
-                  style: AppTypography.titleMd.copyWith(
-                    color: AppColors.onPrimary,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: _phrases.isEmpty
-                        ? null
-                        : () {
-                            final nextIndex = _phrases.indexWhere(
-                              (p) => !widget.recordedPhraseIds.contains(p.id),
-                            );
-                            widget.onStartStudio(
-                              _selectedCategory,
-                              nextIndex >= 0 ? nextIndex : 0,
-                            );
-                          },
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.surfaceContainerLowest,
-                      foregroundColor: AppColors.primary,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(
-                          AppSpacing.radiusMd,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              category.icon,
+                              size: 16,
+                              color: isSelected
+                                  ? AppColors.primary
+                                  : AppColors.onSurfaceVariant,
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                category.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.labelMd.copyWith(
+                                  color: isSelected
+                                      ? AppColors.onSurface
+                                      : AppColors.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
-                    icon: const Icon(Icons.mic_rounded, size: 20),
-                    label: Text(
-                      'Үн жаздыруу студиясын ачуу',
-                      style: AppTypography.labelLg.copyWith(
-                        color: AppColors.primary,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: AppSpacing.gutterLg),
-
-          if (_isLoading)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 36),
-              child: Center(
-                child: CircularProgressIndicator(color: AppColors.primary),
+                  );
+                }).toList(),
               ),
-            )
-          else if (_errorMessage != null)
+            ),
+
+            const SizedBox(height: AppSpacing.gutterLg),
+
+            // Featured Studio Launch Banner
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: AppColors.surfaceContainerLowest,
+                gradient: AppColors.bannerGradient,
                 borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
-              ),
-              child: Column(
-                children: [
-                  Text(
-                    _errorMessage!,
-                    textAlign: TextAlign.center,
-                    style: AppTypography.bodyMd,
-                  ),
-                  const SizedBox(height: 12),
-                  TextButton.icon(
-                    onPressed: () => _fetchCategoryPrompts(
-                      _selectedCategory,
-                      forceRefresh: true,
-                    ),
-                    icon: const Icon(Icons.refresh_rounded),
-                    label: const Text('Кайра жүктөө'),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x33009C4D),
+                    blurRadius: 16,
+                    offset: Offset(0, 4),
                   ),
                 ],
               ),
-            )
-          else ...[
-            Text(
-              _selectedCategory == VoiceTaskCategory.stt
-                  ? 'Банктык сүйлөмдөр тизмеси (${_phrases.length})'
-                  : 'Окуу тексттеринин тизмеси (${_phrases.length})',
-              style: AppTypography.titleMd,
-            ),
-            const SizedBox(height: AppSpacing.gutterMd),
-            for (var i = 0; i < _phrases.length; i++) ...[
-              if (i > 0) const SizedBox(height: AppSpacing.gutterMd),
-              _PhrasePromptTile(
-                index: i + 1,
-                phrase: _phrases[i],
-                isCompleted: widget.recordedPhraseIds.contains(_phrases[i].id),
-                onTap: () => widget.onStartStudio(_selectedCategory, i),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.18),
+                            borderRadius: BorderRadius.circular(
+                              AppSpacing.radiusFull,
+                            ),
+                          ),
+                          child: Text(
+                            _selectedCategory.studioBadgeLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.labelSm.copyWith(
+                              color: AppColors.onPrimary,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        '+${_selectedCategory.pointsPerItem} упай / жазуу',
+                        style: AppTypography.monoSm.copyWith(
+                          color: AppColors.mbankGold,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    _selectedCategory == VoiceTaskCategory.stt
+                        ? 'MBANK үн буйруктары жана банктык кыска сүйлөмдөр'
+                        : 'Кыргызча жасалма интеллект синтези үчүн банктык тексттер',
+                    style: AppTypography.titleMd.copyWith(
+                      color: AppColors.onPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: _phrases.isEmpty
+                          ? null
+                          : () {
+                              final nextIndex = _phrases.indexWhere(
+                                (p) => !widget.recordedPhraseIds.contains(p.id),
+                              );
+                              widget.onStartStudio(
+                                _selectedCategory,
+                                nextIndex >= 0 ? nextIndex : 0,
+                              );
+                            },
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.surfaceContainerLowest,
+                        foregroundColor: AppColors.primary,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(
+                            AppSpacing.radiusMd,
+                          ),
+                        ),
+                      ),
+                      icon: const Icon(Icons.mic_rounded, size: 20),
+                      label: Text(
+                        'Үн жаздыруу студиясын ачуу',
+                        style: AppTypography.labelLg.copyWith(
+                          color: AppColors.primary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
+            ),
+
+            const SizedBox(height: AppSpacing.gutterLg),
+
+            if (_isLoading)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 36),
+                child: Center(
+                  child: CircularProgressIndicator(color: AppColors.primary),
+                ),
+              )
+            else if (_errorMessage != null)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceContainerLowest,
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
+                ),
+                child: Column(
+                  children: [
+                    Text(
+                      _errorMessage!,
+                      textAlign: TextAlign.center,
+                      style: AppTypography.bodyMd,
+                    ),
+                    const SizedBox(height: 12),
+                    TextButton.icon(
+                      onPressed: () => _fetchCategoryPrompts(
+                        _selectedCategory,
+                        forceRefresh: true,
+                        showSnackBarOnError: true,
+                      ),
+                      icon: const Icon(Icons.refresh_rounded),
+                      label: const Text('Кайра жүктөө'),
+                    ),
+                  ],
+                ),
+              )
+            else ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _selectedCategory == VoiceTaskCategory.stt
+                          ? 'Банктык сүйлөмдөр тизмеси (${_phrases.length})'
+                          : 'Окуу тексттеринин тизмеси (${_phrases.length})',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.titleMd,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isLiveBackend
+                          ? AppColors.primaryContainer
+                          : AppColors.surfaceContainer,
+                      borderRadius: BorderRadius.circular(
+                        AppSpacing.radiusFull,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          isLiveBackend
+                              ? Icons.cloud_done_rounded
+                              : Icons.offline_bolt_rounded,
+                          size: 13,
+                          color: isLiveBackend
+                              ? AppColors.primary
+                              : AppColors.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          isLiveBackend ? 'Серверден' : 'Демо режим',
+                          style: AppTypography.labelSm.copyWith(
+                            color: isLiveBackend
+                                ? AppColors.onPrimaryContainer
+                                : AppColors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Серверден жаңыртуу',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => _fetchCategoryPrompts(
+                      _selectedCategory,
+                      forceRefresh: true,
+                      showSnackBarOnError: true,
+                    ),
+                    icon: const Icon(
+                      Icons.refresh_rounded,
+                      size: 19,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.gutterMd),
+              for (var i = 0; i < _phrases.length; i++) ...[
+                if (i > 0) const SizedBox(height: AppSpacing.gutterMd),
+                _PhrasePromptTile(
+                  index: i + 1,
+                  phrase: _phrases[i],
+                  isCompleted: widget.recordedPhraseIds.contains(
+                    _phrases[i].id,
+                  ),
+                  onTap: () => widget.onStartStudio(_selectedCategory, i),
+                ),
+              ],
             ],
           ],
-        ],
+        ),
       ),
     );
   }

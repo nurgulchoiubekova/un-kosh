@@ -21,6 +21,7 @@ class MyRecordingsScreen extends StatefulWidget {
     required this.approvedTotalCount,
     required this.pendingTotalCount,
     required this.onRerecordSubmission,
+    this.contributorName,
     this.playerService,
   });
 
@@ -29,6 +30,7 @@ class MyRecordingsScreen extends StatefulWidget {
   final int approvedTotalCount;
   final int pendingTotalCount;
   final ValueChanged<RecordedSubmission> onRerecordSubmission;
+  final String? contributorName;
   final VoiceAudioPlayerService? playerService;
 
   @override
@@ -49,7 +51,7 @@ class _MyRecordingsScreenState extends State<MyRecordingsScreen> {
   StreamSubscription<VoicePlaybackState>? _stateSub;
 
   String? _playingId;
-  String? _loadedFilePath;
+  String? _loadedAudioSource;
   Duration _activeTotalDuration = const Duration(seconds: 4);
   double _playProgress = 0.0;
   Timer? _mockTimer;
@@ -63,7 +65,7 @@ class _MyRecordingsScreenState extends State<MyRecordingsScreen> {
 
   void _initPlayerStreams() {
     _positionSub = _player.positionStream.listen((pos) {
-      if (!mounted || _playingId == null || _loadedFilePath == null) return;
+      if (!mounted || _playingId == null || _loadedAudioSource == null) return;
       final totalMs = _activeTotalDuration.inMilliseconds;
       if (totalMs <= 0) return;
       setState(() {
@@ -77,7 +79,7 @@ class _MyRecordingsScreenState extends State<MyRecordingsScreen> {
     });
 
     _stateSub = _player.playbackStateStream.listen((state) async {
-      if (!mounted || _loadedFilePath == null) return;
+      if (!mounted || _loadedAudioSource == null) return;
       if (state.isCompleted) {
         await _player.pause();
         await _player.seek(Duration.zero);
@@ -97,7 +99,9 @@ class _MyRecordingsScreenState extends State<MyRecordingsScreen> {
     });
 
     try {
-      final fetched = await widget.repository.getMyRecordings();
+      final fetched = await widget.repository.getMyRecordings(
+        userName: widget.contributorName,
+      );
       if (!mounted) return;
       setState(() {
         _submissions = fetched;
@@ -137,7 +141,7 @@ class _MyRecordingsScreenState extends State<MyRecordingsScreen> {
     _mockTimer?.cancel();
 
     if (_playingId == item.id) {
-      if (item.hasLocalAudio) {
+      if (item.isPlayable) {
         await _player.pause();
       }
       if (!mounted) return;
@@ -145,24 +149,29 @@ class _MyRecordingsScreenState extends State<MyRecordingsScreen> {
       return;
     }
 
-    if (_loadedFilePath != null) {
+    if (_loadedAudioSource != null) {
       await _player.stop();
     }
 
-    if (item.hasLocalAudio) {
+    if (item.hasLocalAudio || item.hasRemoteAudio) {
       try {
-        final filePath = item.localAudioPath!;
         _activeTotalDuration = Duration(
           milliseconds: (item.durationSeconds * 1000).round().clamp(
             200,
             3600000,
           ),
         );
-        final dur = await _player.setFilePath(filePath);
+        final Duration? dur;
+        if (item.hasLocalAudio) {
+          dur = await _player.setFilePath(item.localAudioPath!);
+          _loadedAudioSource = item.localAudioPath;
+        } else {
+          dur = await _player.setAudioUrl(item.audioUrl!);
+          _loadedAudioSource = item.audioUrl;
+        }
         if (dur != null && dur.inMilliseconds > 0) {
           _activeTotalDuration = dur;
         }
-        _loadedFilePath = filePath;
         if (!mounted) return;
         setState(() {
           _playingId = item.id;
@@ -179,7 +188,7 @@ class _MyRecordingsScreenState extends State<MyRecordingsScreen> {
       }
     }
 
-    _loadedFilePath = null;
+    _loadedAudioSource = null;
     setState(() {
       _playingId = item.id;
       _playProgress = 0.1;
@@ -218,6 +227,22 @@ class _MyRecordingsScreenState extends State<MyRecordingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final hasLoadedLive = !_isLoading && _errorMessage == null;
+    final allCount = hasLoadedLive
+        ? _submissions.length
+        : widget.totalSubmittedCount;
+    final pendingCount = hasLoadedLive
+        ? _submissions
+              .where(
+                (s) => s.status == RecordingVerificationStatus.pendingReview,
+              )
+              .length
+        : widget.pendingTotalCount;
+    final approvedCount = hasLoadedLive
+        ? _submissions
+              .where((s) => s.status == RecordingVerificationStatus.approved)
+              .length
+        : widget.approvedTotalCount;
     final rerecordCount = _submissions
         .where((s) => s.status == RecordingVerificationStatus.needsRerecord)
         .length;
@@ -290,14 +315,14 @@ class _MyRecordingsScreenState extends State<MyRecordingsScreen> {
                         runSpacing: 8,
                         children: [
                           _FilterPill(
-                            label: 'Баары (${widget.totalSubmittedCount})',
+                            label: 'Баары ($allCount)',
                             isSelected: _activeFilter == _RecordingFilter.all,
                             onTap: () => setState(
                               () => _activeFilter = _RecordingFilter.all,
                             ),
                           ),
                           _FilterPill(
-                            label: 'Текшерилүүдө (${widget.pendingTotalCount})',
+                            label: 'Текшерилүүдө ($pendingCount)',
                             isSelected:
                                 _activeFilter == _RecordingFilter.pending,
                             onTap: () => setState(
@@ -305,8 +330,7 @@ class _MyRecordingsScreenState extends State<MyRecordingsScreen> {
                             ),
                           ),
                           _FilterPill(
-                            label:
-                                'Кабыл алынды (${widget.approvedTotalCount})',
+                            label: 'Кабыл алынды ($approvedCount)',
                             isSelected:
                                 _activeFilter == _RecordingFilter.approved,
                             onTap: () => setState(
