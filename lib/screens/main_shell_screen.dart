@@ -432,6 +432,10 @@ class _MainShellScreenState extends State<MainShellScreen> {
           );
         },
         onOpenAllTasks: () => setState(() => _currentIndex = 1),
+        onOpenInterviewTasks: () => setState(() {
+          _activeTaskCategory = VoiceTaskCategory.interview;
+          _currentIndex = 1;
+        }),
         onOpenLeaderboard: () => setState(() => _currentIndex = 2),
         onOpenRewards: () => setState(() => _currentIndex = 3),
       ),
@@ -441,6 +445,9 @@ class _MainShellScreenState extends State<MainShellScreen> {
         isMockMode: isMock,
         baseUrl: widget.repository.apiService.baseUrl,
         recordedPhraseIds: _recordedPhraseIds,
+        onCategoryChanged: (category) {
+          setState(() => _activeTaskCategory = category);
+        },
         onStartStudio: (category, index) {
           setState(() => _activeTaskCategory = category);
           unawaited(_openVoiceStudio(category, initialIndex: index));

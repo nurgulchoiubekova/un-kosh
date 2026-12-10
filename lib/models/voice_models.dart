@@ -143,60 +143,76 @@ class EmployeeAuthSession {
   };
 }
 
-/// Voice AI dataset task categories: Speech-to-Text (`STT`) and Text-to-Speech (`TTS`).
+/// Voice AI dataset task categories: Speech-to-Text (`STT`), Text-to-Speech (`TTS`),
+/// and Oral Heritage Elder Interviews (`INTERVIEW` — «Чоң энемден интервью • Мурас»).
 enum VoiceTaskCategory {
   stt,
-  tts;
+  tts,
+  interview;
 
   static VoiceTaskCategory fromApiValue(String raw) {
     return switch (raw.trim().toUpperCase()) {
       'TTS' => VoiceTaskCategory.tts,
+      'INTERVIEW' || 'МУРАС' => VoiceTaskCategory.interview,
       _ => VoiceTaskCategory.stt,
     };
   }
 
-  /// Uppercase category code expected by `un_kosh_backend` (`"STT"` or `"TTS"`).
+  /// Uppercase category code expected by `un_kosh_backend` (`"STT"`, `"TTS"`, or `"INTERVIEW"`).
   String get apiValue => switch (this) {
     VoiceTaskCategory.stt => 'STT',
     VoiceTaskCategory.tts => 'TTS',
+    VoiceTaskCategory.interview => 'INTERVIEW',
   };
 
   String get title => switch (this) {
     VoiceTaskCategory.stt => 'Кыска фразалар (STT)',
     VoiceTaskCategory.tts => 'Текстти окуу (TTS)',
+    VoiceTaskCategory.interview => 'Мурас (Интервью)',
   };
 
   String get studioBadgeLabel => switch (this) {
     VoiceTaskCategory.stt => 'Кыска фразалар · STT',
     VoiceTaskCategory.tts => 'Текстти окуу · TTS',
+    VoiceTaskCategory.interview => 'Чоң энемден интервью · Мурас',
   };
 
   String get historyBadgeLabel => switch (this) {
     VoiceTaskCategory.stt => 'Кыска фраза (STT)',
     VoiceTaskCategory.tts => 'Текст окуу (TTS)',
+    VoiceTaskCategory.interview => 'Мурас (Интервью)',
   };
 
-  String get shortCode => apiValue;
+  String get shortCode => switch (this) {
+    VoiceTaskCategory.stt => 'STT',
+    VoiceTaskCategory.tts => 'TTS',
+    VoiceTaskCategory.interview => 'МУРАС',
+  };
 
   String get subtitle => switch (this) {
     VoiceTaskCategory.stt => 'Үн буйруктары жана күнүмдүк сүйлөмдөр',
     VoiceTaskCategory.tts => 'AI үнү үчүн көркөм окуу тексттери',
+    VoiceTaskCategory.interview =>
+      'Улуу муундун үнүн жана тарыхын санарип архивге сактоо',
   };
 
-  /// Pending points awarded per submitted recording (+10 for STT, +20 for TTS).
+  /// Pending points awarded per submitted recording (+10 STT, +20 TTS, +50 INTERVIEW).
   int get pointsPerItem => switch (this) {
     VoiceTaskCategory.stt => 10,
     VoiceTaskCategory.tts => 20,
+    VoiceTaskCategory.interview => 50,
   };
 
   String get rewardSummary => switch (this) {
     VoiceTaskCategory.stt => '+10 упай · 10 сүйлөм',
     VoiceTaskCategory.tts => '+20 упай · 10 сүйлөм',
+    VoiceTaskCategory.interview => '+50 упай · 7 суроо',
   };
 
   IconData get icon => switch (this) {
     VoiceTaskCategory.stt => Icons.mic_rounded,
     VoiceTaskCategory.tts => Icons.menu_book_rounded,
+    VoiceTaskCategory.interview => Icons.auto_stories_rounded,
   };
 }
 
@@ -228,7 +244,8 @@ class VoicePhrase {
     final topicTag = switch (rawDomain.trim().toLowerCase()) {
       'banking' => 'Банкинг',
       'daily' => 'Күнүмдүк',
-      '' => 'Банкинг',
+      'heritage' || 'interview' => 'Мурас',
+      '' => category == VoiceTaskCategory.interview ? 'Мурас' : 'Банкинг',
       _ => rawDomain,
     };
 
@@ -305,6 +322,9 @@ class RecordedSubmission {
     this.region = 'Бишкек',
     this.statusLabel,
     this.reviewerNote,
+    this.speakerAgeGroup,
+    this.speakerRegion,
+    this.transcriptSummary,
     this.createdAt,
     this.metadata = const <String, String>{},
   });
@@ -330,6 +350,9 @@ class RecordedSubmission {
   final String region;
   final String? statusLabel;
   final String? reviewerNote;
+  final String? speakerAgeGroup;
+  final String? speakerRegion;
+  final String? transcriptSummary;
   final DateTime? createdAt;
   final Map<String, String> metadata;
 
@@ -380,6 +403,9 @@ class RecordedSubmission {
       region: region,
       statusLabel: statusLabel,
       reviewerNote: reviewerNote ?? this.reviewerNote,
+      speakerAgeGroup: speakerAgeGroup,
+      speakerRegion: speakerRegion,
+      transcriptSummary: transcriptSummary,
       createdAt: createdAt,
       metadata: metadata ?? this.metadata,
     );
@@ -418,6 +444,19 @@ class RecordedSubmission {
     final reviewerNote = (rawNote != null && rawNote.isNotEmpty)
         ? rawNote
         : null;
+    final rawSpeakerAge = json['speaker_age_group']?.toString().trim();
+    final speakerAgeGroup = (rawSpeakerAge != null && rawSpeakerAge.isNotEmpty)
+        ? rawSpeakerAge
+        : null;
+    final rawSpeakerRegion = json['speaker_region']?.toString().trim();
+    final speakerRegion =
+        (rawSpeakerRegion != null && rawSpeakerRegion.isNotEmpty)
+        ? rawSpeakerRegion
+        : null;
+    final rawSummary = json['transcript_summary']?.toString().trim();
+    final transcriptSummary = (rawSummary != null && rawSummary.isNotEmpty)
+        ? rawSummary
+        : null;
 
     final userName = (json['user_name'] ?? 'Нургуль Чоюбекова').toString();
     final department = (json['department'] ?? 'Жалпы').toString();
@@ -436,6 +475,9 @@ class RecordedSubmission {
       status: status,
       statusLabel: json['status_label']?.toString(),
       reviewerNote: reviewerNote,
+      speakerAgeGroup: speakerAgeGroup,
+      speakerRegion: speakerRegion,
+      transcriptSummary: transcriptSummary,
       createdAt: parsedCreatedAt,
       points: resolvedPoints,
       waveformHeights: heights,
@@ -448,6 +490,9 @@ class RecordedSubmission {
         'user_name': userName,
         'department': department,
         'region': region,
+        'speaker_age_group': ?speakerAgeGroup,
+        'speaker_region': ?speakerRegion,
+        'transcript_summary': ?transcriptSummary,
       },
     );
   }
@@ -465,6 +510,9 @@ class RecordedSubmission {
     'status': status.apiValue,
     'status_label': statusLabel ?? status.label,
     'reviewer_note': reviewerNote,
+    'speaker_age_group': speakerAgeGroup,
+    'speaker_region': speakerRegion,
+    'transcript_summary': transcriptSummary,
     'points_awarded': status == RecordingVerificationStatus.approved
         ? points
         : 0,

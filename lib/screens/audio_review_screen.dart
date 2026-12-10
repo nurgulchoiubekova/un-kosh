@@ -85,6 +85,17 @@ class _AudioReviewScreenState extends State<AudioReviewScreen> {
     12,
   ];
 
+  static const List<String> _elderAgeOptions = ['60–70', '70–80', '80+'];
+  static const List<String> _elderRegionOptions = [
+    'Чүй',
+    'Ысык-Көл',
+    'Нарын',
+    'Талас',
+    'Ош',
+    'Жалал-Абад',
+    'Баткен',
+  ];
+
   late final VoiceAudioPlayerService _player =
       widget.playerService ?? VoiceAudioDependencies.playerFactory();
 
@@ -99,6 +110,13 @@ class _AudioReviewScreenState extends State<AudioReviewScreen> {
   late Duration _totalDuration = Duration(
     milliseconds: (widget.durationSeconds * 1000).round().clamp(100, 3600000),
   );
+
+  String? _selectedElderAge;
+  String? _selectedElderRegion;
+  final TextEditingController _summaryController = TextEditingController();
+
+  bool get _isInterview =>
+      widget.phrase.category == VoiceTaskCategory.interview;
 
   @override
   void initState() {
@@ -152,6 +170,7 @@ class _AudioReviewScreenState extends State<AudioReviewScreen> {
     _positionSub?.cancel();
     _durationSub?.cancel();
     _stateSub?.cancel();
+    _summaryController.dispose();
     unawaited(_player.dispose());
     super.dispose();
   }
@@ -220,6 +239,9 @@ class _AudioReviewScreenState extends State<AudioReviewScreen> {
         gender: widget.speakerMetadata['gender'] ?? 'female',
         ageGroup: widget.speakerMetadata['ageGroup'] ?? '25-34',
         deviceInfo: widget.speakerMetadata['deviceInfo'],
+        speakerAgeGroup: _isInterview ? _selectedElderAge : null,
+        speakerRegion: _isInterview ? _selectedElderRegion : null,
+        transcriptSummary: _isInterview ? _summaryController.text.trim() : null,
       );
       if (!mounted) return;
       Navigator.of(context).pop(AudioReviewOutcome.submitted(uploaded));
@@ -247,6 +269,156 @@ class _AudioReviewScreenState extends State<AudioReviewScreen> {
     final secs = ((totalMs % 60000) ~/ 1000).toString().padLeft(2, '0');
     final tenths = (totalMs % 1000) ~/ 100;
     return '$mins:$secs.$tenths';
+  }
+
+  Widget _buildElderMetadataCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0D111827),
+            blurRadius: 12,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.auto_stories_rounded,
+                size: 18,
+                color: AppColors.primary,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Маек тууралуу маалымат (ыктыярдуу)',
+                  style: AppTypography.titleMd,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+
+          Text('Сүйлөөчүнүн жашы', style: AppTypography.labelMd),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: _elderAgeOptions.map((age) {
+              final isSelected = _selectedElderAge == age;
+              return ChoiceChip(
+                label: Text(
+                  age,
+                  style: AppTypography.labelSm.copyWith(
+                    color: isSelected
+                        ? AppColors.onPrimaryContainer
+                        : AppColors.onSurface,
+                  ),
+                ),
+                selected: isSelected,
+                selectedColor: AppColors.primaryContainer,
+                backgroundColor: AppColors.surfaceContainerLow,
+                checkmarkColor: AppColors.primary,
+                side: BorderSide(
+                  color: isSelected
+                      ? AppColors.primary
+                      : AppColors.outlineVariant,
+                ),
+                onSelected: _isUploading
+                    ? null
+                    : (_) {
+                        setState(() {
+                          _selectedElderAge = isSelected ? null : age;
+                        });
+                      },
+              );
+            }).toList(),
+          ),
+
+          const SizedBox(height: 14),
+          Text('Аймагы / Диалекти', style: AppTypography.labelMd),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: _elderRegionOptions.map((reg) {
+              final isSelected = _selectedElderRegion == reg;
+              return ChoiceChip(
+                label: Text(
+                  reg,
+                  style: AppTypography.labelSm.copyWith(
+                    color: isSelected
+                        ? AppColors.onPrimaryContainer
+                        : AppColors.onSurface,
+                  ),
+                ),
+                selected: isSelected,
+                selectedColor: AppColors.primaryContainer,
+                backgroundColor: AppColors.surfaceContainerLow,
+                checkmarkColor: AppColors.primary,
+                side: BorderSide(
+                  color: isSelected
+                      ? AppColors.primary
+                      : AppColors.outlineVariant,
+                ),
+                onSelected: _isUploading
+                    ? null
+                    : (_) {
+                        setState(() {
+                          _selectedElderRegion = isSelected ? null : reg;
+                        });
+                      },
+              );
+            }).toList(),
+          ),
+
+          const SizedBox(height: 14),
+          Text('Кыскача мазмуну', style: AppTypography.labelMd),
+          const SizedBox(height: 8),
+          TextField(
+            key: const Key('interview_summary_input'),
+            controller: _summaryController,
+            enabled: !_isUploading,
+            maxLines: 2,
+            decoration: InputDecoration(
+              hintText: 'Айтылган окуя жөнүндө кыскача жазып коюңуз...',
+              hintStyle: AppTypography.bodyMd.copyWith(
+                color: AppColors.onSurfaceVariant,
+              ),
+              filled: true,
+              fillColor: AppColors.surfaceContainerLow,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 12,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                borderSide: const BorderSide(color: AppColors.outlineVariant),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                borderSide: const BorderSide(color: AppColors.outlineVariant),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                borderSide: const BorderSide(
+                  color: AppColors.primary,
+                  width: 1.5,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -387,7 +559,9 @@ class _AudioReviewScreenState extends State<AudioReviewScreen> {
                                   children: [
                                     Expanded(
                                       child: Text(
-                                        'Окулган сүйлөм',
+                                        _isInterview
+                                            ? 'Маектин суроосу'
+                                            : 'Окулган сүйлөм',
                                         style: AppTypography.labelMd.copyWith(
                                           color: AppColors.onSurfaceVariant,
                                         ),
@@ -406,7 +580,7 @@ class _AudioReviewScreenState extends State<AudioReviewScreen> {
                                         ),
                                       ),
                                       child: Text(
-                                        '${widget.phrase.category.shortCode} · +${widget.phrase.category.pointsPerItem}',
+                                        '${widget.phrase.category.shortCode} · +${widget.phrase.points}',
                                         style: AppTypography.labelSm.copyWith(
                                           color: AppColors.onPrimaryContainer,
                                           fontWeight: FontWeight.w600,
@@ -524,6 +698,10 @@ class _AudioReviewScreenState extends State<AudioReviewScreen> {
                               ],
                             ),
                           ),
+                          if (_isInterview) ...[
+                            const SizedBox(height: AppSpacing.gutterLg),
+                            _buildElderMetadataCard(),
+                          ],
                         ],
                       ),
                     ),

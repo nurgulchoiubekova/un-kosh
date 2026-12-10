@@ -84,6 +84,36 @@ class RecordingHistoryCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(submission.quotedText, style: AppTypography.bodyMd),
+          if (submission.speakerAgeGroup != null ||
+              submission.speakerRegion != null ||
+              (submission.transcriptSummary != null &&
+                  submission.transcriptSummary!.isNotEmpty)) ...[
+            const SizedBox(height: 8),
+            if (submission.speakerAgeGroup != null ||
+                submission.speakerRegion != null)
+              Text(
+                [
+                  if (submission.speakerAgeGroup != null)
+                    'Жашы: ${submission.speakerAgeGroup}',
+                  if (submission.speakerRegion != null)
+                    'Аймагы: ${submission.speakerRegion}',
+                ].join(' • '),
+                style: AppTypography.labelSm.copyWith(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            if (submission.transcriptSummary != null &&
+                submission.transcriptSummary!.isNotEmpty) ...[
+              const SizedBox(height: 3),
+              Text(
+                submission.transcriptSummary!,
+                style: AppTypography.labelSm.copyWith(
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ],
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),

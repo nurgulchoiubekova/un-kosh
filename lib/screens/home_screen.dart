@@ -26,6 +26,7 @@ class HomeScreen extends StatelessWidget {
     this.onRefresh,
     required this.onSelectCategory,
     required this.onOpenAllTasks,
+    this.onOpenInterviewTasks,
     required this.onOpenLeaderboard,
     required this.onOpenRewards,
   });
@@ -43,6 +44,7 @@ class HomeScreen extends StatelessWidget {
   final Future<void> Function()? onRefresh;
   final ValueChanged<VoiceTaskCategory> onSelectCategory;
   final VoidCallback onOpenAllTasks;
+  final VoidCallback? onOpenInterviewTasks;
   final VoidCallback onOpenLeaderboard;
   final VoidCallback onOpenRewards;
 
@@ -160,6 +162,15 @@ class HomeScreen extends StatelessWidget {
           DailyProgressCard(
             completedCount: completedToday,
             targetCount: dailyTarget,
+          ),
+
+          const SizedBox(height: AppSpacing.gutterLg),
+
+          // Featured Oral Heritage Banner ("Чоң энемден интервью • Мурас")
+          _MurasHeritageBannerCard(
+            onTap:
+                onOpenInterviewTasks ??
+                () => onSelectCategory(VoiceTaskCategory.interview),
           ),
 
           const SizedBox(height: AppSpacing.gutterLg),
@@ -282,6 +293,152 @@ class HomeScreen extends StatelessWidget {
       color: AppColors.primary,
       onRefresh: onRefresh!,
       child: scrollView,
+    );
+  }
+}
+
+class _MurasHeritageBannerCard extends StatelessWidget {
+  const _MurasHeritageBannerCard({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
+      child: InkWell(
+        key: const Key('home_muras_interview_banner'),
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
+        child: Ink(
+          width: double.infinity,
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            gradient: AppColors.bannerGradient,
+            borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
+            border: Border.all(
+              color: AppColors.mbankGold.withValues(alpha: 0.45),
+              width: 1.2,
+            ),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x33009C4D),
+                blurRadius: 16,
+                offset: Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.mbankGold,
+                      borderRadius: BorderRadius.circular(
+                        AppSpacing.radiusFull,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.auto_stories_rounded,
+                          size: 13,
+                          color: AppColors.onGoldContainer,
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          'Улуттук үн мурасы',
+                          style: AppTypography.labelSm.copyWith(
+                            color: AppColors.onGoldContainer,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Spacer(),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(
+                        AppSpacing.radiusFull,
+                      ),
+                    ),
+                    child: Text(
+                      '+50 упай',
+                      style: AppTypography.monoSm.copyWith(
+                        color: AppColors.mbankGold,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Чоң энемден интервью • Мурас',
+                style: AppTypography.titleLg.copyWith(
+                  color: AppColors.onPrimary,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Улуу муундун үнүн жана тарыхын санарип архивге сактап калыңыз (+50 упай)',
+                style: AppTypography.bodyMd.copyWith(
+                  color: Colors.white.withValues(alpha: 0.92),
+                  height: 1.35,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceContainerLowest,
+                      borderRadius: BorderRadius.circular(
+                        AppSpacing.radiusFull,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Маек суроолорун ачуу',
+                          style: AppTypography.labelMd.copyWith(
+                            color: AppColors.primary,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        const Icon(
+                          Icons.arrow_forward_rounded,
+                          size: 16,
+                          color: AppColors.primary,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

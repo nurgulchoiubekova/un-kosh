@@ -137,6 +137,10 @@ class _VoiceRecordingScreenState extends State<VoiceRecordingScreen> {
 
   double get _elapsedSeconds => _stopwatch.elapsedMilliseconds / 1000.0;
 
+  static const Duration _interviewMaxDuration = Duration(minutes: 3);
+
+  bool get _isInterview => widget.category == VoiceTaskCategory.interview;
+
   String _formatTenths(Duration elapsed) {
     final totalMs = elapsed.inMilliseconds;
     final mins = (totalMs ~/ 60000).toString().padLeft(2, '0');
@@ -145,10 +149,24 @@ class _VoiceRecordingScreenState extends State<VoiceRecordingScreen> {
     return '$mins:$secs.$tenths';
   }
 
+  String _formatInterviewTimer(Duration elapsed) {
+    final clampedSeconds = elapsed.inSeconds.clamp(
+      0,
+      _interviewMaxDuration.inSeconds,
+    );
+    final mins = (clampedSeconds ~/ 60).toString().padLeft(2, '0');
+    final secs = (clampedSeconds % 60).toString().padLeft(2, '0');
+    return '$mins:$secs / 03:00';
+  }
+
   void _startUiClock() {
     _uiTimer?.cancel();
     _uiTimer = Timer.periodic(const Duration(milliseconds: 50), (_) {
       if (!mounted || _phase != StudioRecordPhase.recording) return;
+      if (_isInterview && _stopwatch.elapsed >= _interviewMaxDuration) {
+        unawaited(_stopAndOpenReview());
+        return;
+      }
       setState(() {});
     });
   }
@@ -185,7 +203,7 @@ class _VoiceRecordingScreenState extends State<VoiceRecordingScreen> {
 
     try {
       final path = await _recorder.startWav16kMonoRecording(
-        prefix: widget.category.shortCode.toLowerCase(),
+        prefix: widget.category.apiValue.toLowerCase(),
       );
       if (!mounted) return;
 
@@ -524,10 +542,22 @@ class _VoiceRecordingScreenState extends State<VoiceRecordingScreen> {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          _formatTenths(_stopwatch.elapsed),
+                          _isInterview
+                              ? _formatInterviewTimer(_stopwatch.elapsed)
+                              : _formatTenths(_stopwatch.elapsed),
                           key: const Key('recording_timer_text'),
                           style: AppTypography.monoLg,
                         ),
+                        if (_isInterview) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            'Шашпай, табигый маек кура бериңиз (3 мүнөткө чейин)',
+                            textAlign: TextAlign.center,
+                            style: AppTypography.labelSm.copyWith(
+                              color: AppColors.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: AppSpacing.gutterLg),
 
                         LiveStudioWaveform(
@@ -765,7 +795,9 @@ class _VoiceRecordingScreenState extends State<VoiceRecordingScreen> {
             children: [
               Expanded(
                 child: Text(
-                  'Төмөнкү сүйлөмдү окуп бериңиз',
+                  _isInterview
+                      ? 'Маек үчүн суроо (эркин баарлашуу)'
+                      : 'Төмөнкү сүйлөмдү окуп бериңиз',
                   style: AppTypography.labelMd.copyWith(
                     color: AppColors.onSurfaceVariant,
                   ),
@@ -824,7 +856,7 @@ class _VoiceRecordingScreenState extends State<VoiceRecordingScreen> {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  '+${widget.category.pointsPerItem} упай',
+                  '+${phrase.points} упай',
                   style: AppTypography.labelSm.copyWith(
                     color: AppColors.primary,
                     fontWeight: FontWeight.w600,

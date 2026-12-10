@@ -656,4 +656,114 @@ void main() {
       expect(find.text('Азамат Т.'), findsWidgets);
     },
   );
+
+  testWidgets(
+    'Muras (INTERVIEW) flow: Home banner -> 3rd tab (7 prompts) -> 00:00 / 03:00 timer -> elder metadata (+50 pending points)',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(430, 932);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final tempDir = Directory.systemTemp.createTempSync('unkosh_muras_test_');
+      addTearDown(() {
+        if (tempDir.existsSync()) {
+          tempDir.deleteSync(recursive: true);
+        }
+      });
+
+      VoiceAudioDependencies.recorderFactory = () =>
+          _TestWavRecorderService(tempDir);
+      VoiceAudioDependencies.playerFactory = () => _TestWavPlayerService();
+
+      final repo = _createFastMockRepo();
+      await tester.pumpWidget(
+        UnKoshApp(showWelcomeInitially: false, repository: repo),
+      );
+      await tester.pumpAndSettle();
+
+      // 1. Home Screen features "Чоң энемден интервью • Мурас" card (+50 упай)
+      expect(find.text('Чоң энемден интервью • Мурас'), findsOneWidget);
+      expect(
+        find.text(
+          'Улуу муундун үнүн жана тарыхын санарип архивге сактап калыңыз (+50 упай)',
+        ),
+        findsOneWidget,
+      );
+
+      final bannerFinder = find.byKey(const Key('home_muras_interview_banner'));
+      await tester.ensureVisible(bannerFinder);
+      await tester.pumpAndSettle();
+      await tester.tap(bannerFinder);
+      await tester.pumpAndSettle();
+
+      // 2. Directly opens Tasks Screen 3rd tab: "Мурас (Интервью)" with 7 elder questions
+      expect(find.text('Мурас маек суроолору (7)'), findsOneWidget);
+      expect(
+        find.text('«Балалыгыңыздагы эң эсте калган окуя кайсы?»'),
+        findsOneWidget,
+      );
+
+      // Tap the first interview question to launch the recording studio
+      await tester.tap(
+        find.text('«Балалыгыңыздагы эң эсте калган окуя кайсы?»'),
+      );
+      await tester.pumpAndSettle();
+
+      // 3. Verify extended 3-minute timer (00:00 / 03:00)
+      expect(find.text('00:00 / 03:00'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('central_mic_button')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('stop_recording_button')));
+      await tester.pumpAndSettle();
+
+      // 4. Verify optional elder metadata selectors on Preview/Submit screen
+      expect(find.text('Маек тууралуу маалымат (ыктыярдуу)'), findsOneWidget);
+
+      final ageChip = find.text('70–80');
+      await tester.ensureVisible(ageChip);
+      await tester.pumpAndSettle();
+      await tester.tap(ageChip);
+      await tester.pump();
+
+      final regionChip = find.text('Нарын');
+      await tester.ensureVisible(regionChip);
+      await tester.pumpAndSettle();
+      await tester.tap(regionChip);
+      await tester.pump();
+
+      final summaryInput = find.byKey(const Key('interview_summary_input'));
+      await tester.ensureVisible(summaryInput);
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        summaryInput,
+        'Чоң энемдин жайлоодогу балалык эскерүүсү',
+      );
+      await tester.pump();
+
+      // Submit recording and verify +50 pending points
+      await tester.tap(find.byKey(const Key('submit_recording_button')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Үнүң ийгиликтүү жөнөтүлдү!'), findsOneWidget);
+      expect(find.text('+50 упай (Текшерилүүдө)'), findsOneWidget);
+
+      // Verify elder metadata is persisted and visible in MyRecordingsScreen
+      await tester.tap(find.text('Менин жаздырууларым'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Жашы: 70–80 • Аймагы: Нарын'), findsOneWidget);
+      expect(
+        find.text('Чоң энемдин жайлоодогу балалык эскерүүсү'),
+        findsOneWidget,
+      );
+
+      // Return to Home Dashboard and confirm +50 pending points added (45 + 50 = 95)
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Башкы бет'));
+      await tester.pumpAndSettle();
+      expect(find.text('+95 текшерилүүдө'), findsOneWidget);
+    },
+  );
 }

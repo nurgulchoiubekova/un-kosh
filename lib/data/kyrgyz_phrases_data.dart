@@ -173,10 +173,74 @@ abstract final class KyrgyzPhrasesData {
     ),
   ];
 
+  /// 7 Oral Heritage elder interview questions ("Чоң энемден интервью • Мурас")
+  /// matching `un_kosh_backend` (`id: 21..27`, `category: INTERVIEW`, `+50` points).
+  static const List<VoicePhrase> interviewPhrases = [
+    VoicePhrase(
+      id: '21',
+      category: VoiceTaskCategory.interview,
+      text: 'Балалыгыңыздагы эң эсте калган окуя кайсы?',
+      topicTag: 'Мурас',
+      hint: 'Чоң эне же чоң атанын балалык чагын эркин айтып берүүсүн сураныңыз (3 мүнөткө чейин)',
+      points: 50,
+    ),
+    VoicePhrase(
+      id: '22',
+      category: VoiceTaskCategory.interview,
+      text:
+          'Мектепке кантип барчу элеңиз, ошол кездеги айыл жашоосу кандай эле?',
+      topicTag: 'Мурас',
+      hint: 'Айыл турмушу, окуучулук күндөр жана замандаштары тууралуу маек',
+      points: 50,
+    ),
+    VoicePhrase(
+      id: '23',
+      category: VoiceTaskCategory.interview,
+      text: 'Жаш кезиңиздеги эң кымбат кеңеш же насаат кайсы болгон?',
+      topicTag: 'Мурас',
+      hint: 'Ата-энесинен же устаттарынан уккан накыл сөздөр тууралуу',
+      points: 50,
+    ),
+    VoicePhrase(
+      id: '24',
+      category: VoiceTaskCategory.interview,
+      text: 'Биздин уруунун же айылдын тарыхынан эмнелерди билесиз?',
+      topicTag: 'Мурас',
+      hint: 'Жер-суу аттары, санжыра жана эл оозундагы тарыхый баяндар',
+      points: 50,
+    ),
+    VoicePhrase(
+      id: '25',
+      category: VoiceTaskCategory.interview,
+      text: 'Илгерки кыргыз каада-салттары, той-аштары же кол өнөрчүлүгү кандай өтчү эле?',
+      topicTag: 'Мурас',
+      hint:
+          'Улуттук салт-санаа, шырдак-килем, боз үй жана конок тосуу маданияты',
+      points: 50,
+    ),
+    VoicePhrase(
+      id: '26',
+      category: VoiceTaskCategory.interview,
+      text: 'Жашооңуздагы эң кубанычтуу жана сыймыктанган учуруңуз кайсы болду эле?',
+      topicTag: 'Мурас',
+      hint: 'Үй-бүлө, эмгек жолу жана эстен кеткис көз ирмемдер тууралуу',
+      points: 50,
+    ),
+    VoicePhrase(
+      id: '27',
+      category: VoiceTaskCategory.interview,
+      text: 'Азыркы жаштарга кандай ак бата жана каалоо-тилек айтасыз?',
+      topicTag: 'Мурас',
+      hint: 'Улуу муундун кийинки муунга арнаган насааты жана ак батасы',
+      points: 50,
+    ),
+  ];
+
   static List<VoicePhrase> phrasesFor(VoiceTaskCategory category) {
     return switch (category) {
       VoiceTaskCategory.stt => sttPhrases,
       VoiceTaskCategory.tts => ttsPhrases,
+      VoiceTaskCategory.interview => interviewPhrases,
     };
   }
 

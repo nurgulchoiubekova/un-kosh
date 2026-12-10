@@ -60,6 +60,9 @@ class VoiceRepository {
     String gender = 'female',
     String ageGroup = '25-34',
     String? deviceInfo,
+    String? speakerAgeGroup,
+    String? speakerRegion,
+    String? transcriptSummary,
   }) async {
     final created = await _apiService.uploadRecording(
       wavFile: wavFile,
@@ -74,6 +77,12 @@ class VoiceRepository {
         'gender': gender,
         'ageGroup': ageGroup,
         'deviceInfo': ?deviceInfo,
+        if (speakerAgeGroup != null && speakerAgeGroup.trim().isNotEmpty)
+          'speaker_age_group': speakerAgeGroup.trim(),
+        if (speakerRegion != null && speakerRegion.trim().isNotEmpty)
+          'speaker_region': speakerRegion.trim(),
+        if (transcriptSummary != null && transcriptSummary.trim().isNotEmpty)
+          'transcript_summary': transcriptSummary.trim(),
       },
     );
 
