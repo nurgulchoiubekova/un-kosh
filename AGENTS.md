@@ -28,4 +28,12 @@
 - Keep UI components modular; avoid putting business logic or audio stream controllers directly inside large screen build methods.
 - Always check microphone permissions gracefully before starting a recording session.
 - Do not modify files inside `stitch_design/` (keep it as a read-only visual reference).
-- Run `flutter analyze` after major code changes to ensure zero warnings or broken imports.
+- Run `flutter analyze` only when explicitly requested or after major multi-file refactors.
+
+## 5. Token & Credit Optimization Rules (Strict Efficiency)
+
+- **Targeted File Reading Only:** Never scan or list the entire project tree, `stitch_design/`, `ios/`, `android/`, `build/`, or `.dart_tool/` unless specifically instructed. Read only the exact files mentioned in the prompt or directly imported by the target file.
+- **Surgical Diffs Over Full Rewrites:** Apply targeted edits/diffs to existing functions rather than rewriting entire files from scratch.
+- **No Unsolicited Terminal Runs:** Do NOT run `flutter test`, `flutter build`, `flutter pub get`, or launch simulators automatically unless explicitly asked in the user's prompt.
+- **Batch Changes in One Turn:** Complete all requested edits across files in a single cohesive pass without iterative self-check loops or redundant verification reads.
+- **Concise Responses:** Keep chat explanations brief (3–5 bullet points max); do not paste large code blocks in chat after already writing them to files.

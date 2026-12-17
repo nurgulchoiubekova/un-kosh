@@ -194,10 +194,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
               )
               .toList();
           final now = DateTime.now();
-          final todayValidCount = myRecs.where((s) {
-            if (s.status == RecordingVerificationStatus.needsRerecord) {
-              return false;
-            }
+          final todaySubmittedCount = myRecs.where((s) {
             final created = s.createdAt;
             if (created == null) return true;
             return created.year == now.year &&
@@ -222,7 +219,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
             1 << 30,
           );
           _pendingPoints = rawPendingPts;
-          _completedToday = todayValidCount;
+          _completedToday = todaySubmittedCount;
           if (_userRank == 0) {
             _totalLeaderboardRecordings = myRecs.length;
           }
@@ -432,10 +429,6 @@ class _MainShellScreenState extends State<MainShellScreen> {
           );
         },
         onOpenAllTasks: () => setState(() => _currentIndex = 1),
-        onOpenInterviewTasks: () => setState(() {
-          _activeTaskCategory = VoiceTaskCategory.interview;
-          _currentIndex = 1;
-        }),
         onOpenLeaderboard: () => setState(() => _currentIndex = 2),
         onOpenRewards: () => setState(() => _currentIndex = 3),
       ),
@@ -445,9 +438,6 @@ class _MainShellScreenState extends State<MainShellScreen> {
         isMockMode: isMock,
         baseUrl: widget.repository.apiService.baseUrl,
         recordedPhraseIds: _recordedPhraseIds,
-        onCategoryChanged: (category) {
-          setState(() => _activeTaskCategory = category);
-        },
         onStartStudio: (category, index) {
           setState(() => _activeTaskCategory = category);
           unawaited(_openVoiceStudio(category, initialIndex: index));
@@ -466,6 +456,8 @@ class _MainShellScreenState extends State<MainShellScreen> {
         totalPoints: _approvedPoints,
         pendingPoints: isMock ? (_pendingPoints + 135) : _pendingPoints,
         streakDays: isMock ? 7 : (_totalSubmittedCount > 0 ? 1 : 0),
+        submittedCount: _totalSubmittedCount,
+        approvedCount: _approvedCount,
         onRedeemReward: _handleRedeemReward,
       ),
       ProfileScreen(

@@ -14,7 +14,6 @@ class TasksScreen extends StatefulWidget {
     required this.repository,
     required this.recordedPhraseIds,
     required this.onStartStudio,
-    this.onCategoryChanged,
     this.isMockMode,
     this.baseUrl,
   });
@@ -24,7 +23,6 @@ class TasksScreen extends StatefulWidget {
   final Set<String> recordedPhraseIds;
   final void Function(VoiceTaskCategory category, int initialIndex)
   onStartStudio;
-  final ValueChanged<VoiceTaskCategory>? onCategoryChanged;
   final bool? isMockMode;
   final String? baseUrl;
 
@@ -113,7 +111,6 @@ class _TasksScreenState extends State<TasksScreen> {
   void _selectCategory(VoiceTaskCategory category) {
     if (_selectedCategory == category) return;
     setState(() => _selectedCategory = category);
-    widget.onCategoryChanged?.call(category);
     _fetchCategoryPrompts(category, showSnackBarOnError: true);
   }
 
@@ -180,7 +177,7 @@ class _TasksScreenState extends State<TasksScreen> {
             ),
             const SizedBox(height: AppSpacing.gutterMd),
 
-            // Segmented 3-Tab Category Selector: STT | TTS | Мурас (Интервью)
+            // Segmented STT / TTS Category Selector
             Container(
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
@@ -196,8 +193,8 @@ class _TasksScreenState extends State<TasksScreen> {
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 140),
                         padding: const EdgeInsets.symmetric(
-                          vertical: 9,
-                          horizontal: 5,
+                          vertical: 10,
+                          horizontal: 8,
                         ),
                         decoration: BoxDecoration(
                           color: isSelected
@@ -221,21 +218,18 @@ class _TasksScreenState extends State<TasksScreen> {
                           children: [
                             Icon(
                               category.icon,
-                              size: 14,
+                              size: 16,
                               color: isSelected
                                   ? AppColors.primary
                                   : AppColors.onSurfaceVariant,
                             ),
-                            const SizedBox(width: 4),
+                            const SizedBox(width: 6),
                             Flexible(
                               child: Text(
                                 category.title,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: AppTypography.labelSm.copyWith(
-                                  fontWeight: isSelected
-                                      ? FontWeight.w700
-                                      : FontWeight.w600,
+                                style: AppTypography.labelMd.copyWith(
                                   color: isSelected
                                       ? AppColors.onSurface
                                       : AppColors.onSurfaceVariant,
@@ -306,12 +300,9 @@ class _TasksScreenState extends State<TasksScreen> {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    switch (_selectedCategory) {
-                      VoiceTaskCategory.stt =>
-                        'MBANK үн буйруктары жана банктык кыска сүйлөмдөр',
-                      VoiceTaskCategory.tts => 'Кыргызча жасалма интеллект синтези үчүн банктык тексттер',
-                      VoiceTaskCategory.interview => 'Чоң эне, чоң аталардын нукура кебин жана баалуу эскерүүлөрүн 3 мүнөткө чейин жаздырыңыз',
-                    },
+                    _selectedCategory == VoiceTaskCategory.stt
+                        ? 'MBANK үн буйруктары жана банктык кыска сүйлөмдөр'
+                        : 'Кыргызча жасалма интеллект синтези үчүн банктык тексттер',
                     style: AppTypography.titleMd.copyWith(
                       color: AppColors.onPrimary,
                     ),
@@ -396,14 +387,9 @@ class _TasksScreenState extends State<TasksScreen> {
                 children: [
                   Expanded(
                     child: Text(
-                      switch (_selectedCategory) {
-                        VoiceTaskCategory.stt =>
-                          'Банктык сүйлөмдөр тизмеси (${_phrases.length})',
-                        VoiceTaskCategory.tts =>
-                          'Окуу тексттеринин тизмеси (${_phrases.length})',
-                        VoiceTaskCategory.interview =>
-                          'Мурас маек суроолору (${_phrases.length})',
-                      },
+                      _selectedCategory == VoiceTaskCategory.stt
+                          ? 'Сүйлөмдөр тизмеси (${_phrases.length})'
+                          : 'Тексттердин тизмеси (${_phrases.length})',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.titleMd,

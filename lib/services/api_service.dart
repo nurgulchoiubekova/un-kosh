@@ -338,15 +338,9 @@ class ApiService {
     );
 
     if (response.statusCode == 200) {
-      final parsed = response.body.length > 32768
-          ? await compute(_parsePromptsJson, response.body)
+      return response.body.length > 32768
+          ? compute(_parsePromptsJson, response.body)
           : _parsePromptsJson(response.body);
-      if (parsed.isEmpty && normalizedCategory == VoiceTaskCategory.interview) {
-        return List<VoicePhrase>.unmodifiable(
-          KyrgyzPhrasesData.interviewPhrases,
-        );
-      }
-      return parsed;
     }
 
     throw ApiException(
@@ -387,23 +381,6 @@ class ApiService {
         metadata['deviceInfo'] ??
         metadata['device_info'] ??
         _defaultDeviceInfo();
-    final rawSpeakerAge =
-        (metadata['speaker_age_group'] ?? metadata['speakerAgeGroup'])?.trim();
-    final speakerAgeGroup = (rawSpeakerAge != null && rawSpeakerAge.isNotEmpty)
-        ? rawSpeakerAge
-        : null;
-    final rawSpeakerRegion =
-        (metadata['speaker_region'] ?? metadata['speakerRegion'])?.trim();
-    final speakerRegion =
-        (rawSpeakerRegion != null && rawSpeakerRegion.isNotEmpty)
-        ? rawSpeakerRegion
-        : null;
-    final rawSummary =
-        (metadata['transcript_summary'] ?? metadata['transcriptSummary'])
-            ?.trim();
-    final transcriptSummary = (rawSummary != null && rawSummary.isNotEmpty)
-        ? rawSummary
-        : null;
     final promptText = _resolvePromptText(
       promptId: promptId,
       category: taskCategory,
@@ -417,9 +394,6 @@ class ApiService {
       'gender': gender,
       'ageGroup': ageGroup,
       'deviceInfo': deviceInfo,
-      'speaker_age_group': ?speakerAgeGroup,
-      'speaker_region': ?speakerRegion,
-      'transcript_summary': ?transcriptSummary,
     };
 
     if (client.useMockMode) {
@@ -443,9 +417,6 @@ class ApiService {
         userName: userName,
         department: department,
         region: region,
-        speakerAgeGroup: speakerAgeGroup,
-        speakerRegion: speakerRegion,
-        transcriptSummary: transcriptSummary,
         metadata: normalizedMeta,
       );
       _sessionSubmissions.insert(0, submission);
@@ -464,16 +435,6 @@ class ApiService {
       ..fields['gender'] = gender
       ..fields['age_group'] = ageGroup
       ..fields['device_info'] = deviceInfo;
-
-    if (speakerAgeGroup != null) {
-      request.fields['speaker_age_group'] = speakerAgeGroup;
-    }
-    if (speakerRegion != null) {
-      request.fields['speaker_region'] = speakerRegion;
-    }
-    if (transcriptSummary != null) {
-      request.fields['transcript_summary'] = transcriptSummary;
-    }
 
     // `un_kosh_backend` validates `int(prompt_id)` when `prompt_id` is non-empty
     final parsedIntPromptId =

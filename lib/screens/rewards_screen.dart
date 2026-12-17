@@ -13,11 +13,15 @@ class RewardsScreen extends StatelessWidget {
     required this.pendingPoints,
     required this.streakDays,
     required this.onRedeemReward,
+    this.submittedCount = 0,
+    this.approvedCount = 0,
   });
 
   final int totalPoints;
   final int pendingPoints;
   final int streakDays;
+  final int submittedCount;
+  final int approvedCount;
   final ValueChanged<RewardItemModel> onRedeemReward;
 
   void _showContestRules(BuildContext context) {
@@ -74,9 +78,52 @@ class RewardsScreen extends StatelessWidget {
     );
   }
 
+  List<AchievementBadgeModel> _buildAchievements() {
+    final accuracyPercent = submittedCount > 0
+        ? ((approvedCount / submittedCount) * 100).round().clamp(0, 100)
+        : 0;
+    final goldenUnlocked = submittedCount >= 100;
+    final accuracyUnlocked = approvedCount >= 10 && accuracyPercent >= 95;
+    final marathonUnlocked = streakDays >= 14;
+
+    return <AchievementBadgeModel>[
+      AchievementBadgeModel(
+        title: 'Алтын Үн',
+        subtitle: goldenUnlocked ? '100+ үн' : '$submittedCount / 100 үн',
+        icon: Icons.graphic_eq_rounded,
+        isUnlocked: goldenUnlocked,
+        tone: goldenUnlocked ? AvatarTone.gold : AvatarTone.neutral,
+        progress: goldenUnlocked
+            ? null
+            : (submittedCount / 100).clamp(0.0, 1.0),
+      ),
+      AchievementBadgeModel(
+        title: 'Тактык Чебери',
+        subtitle: submittedCount > 0 ? '$accuracyPercent% тактык' : '0% тактык',
+        icon: Icons.verified_rounded,
+        isUnlocked: accuracyUnlocked,
+        tone: accuracyUnlocked ? AvatarTone.emerald : AvatarTone.neutral,
+        progress: accuracyUnlocked
+            ? null
+            : (submittedCount > 0
+                  ? (approvedCount / submittedCount).clamp(0.0, 1.0)
+                  : 0.0),
+      ),
+      AchievementBadgeModel(
+        title: 'Марафончу',
+        subtitle: marathonUnlocked ? '14+ күн' : '$streakDays / 14 күн',
+        icon: Icons.bolt_rounded,
+        isUnlocked: marathonUnlocked,
+        tone: marathonUnlocked ? AvatarTone.emerald : AvatarTone.neutral,
+        progress: marathonUnlocked ? null : (streakDays / 14).clamp(0.0, 1.0),
+      ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
-    final achievements = KyrgyzPhrasesData.achievements;
+    final achievements = _buildAchievements();
+    final unlockedCount = achievements.where((b) => b.isUnlocked).length;
     final rewards = KyrgyzPhrasesData.rewards;
 
     return SingleChildScrollView(
@@ -243,7 +290,7 @@ class RewardsScreen extends StatelessWidget {
             children: [
               Text('Жетишкендиктер', style: AppTypography.titleMd),
               Text(
-                '2 / 3 ачылды',
+                '$unlockedCount / ${achievements.length} ачылды',
                 style: AppTypography.labelMd.copyWith(
                   color: AppColors.onSurfaceVariant,
                 ),
